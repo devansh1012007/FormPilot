@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Team Feedback Survey - Microsoft Forms</title>
+  <script src="https://forms.office.com/Pages/DesignPageV2Scripts/fabric.js"></script>
+</head>
+<body>
+  <div id="formRoot">
+    <div data-automation-id="formTitle" role="heading" aria-level="1">Team Feedback Survey</div>
+    <div data-automation-id="sectionTitle" role="heading" aria-level="2">Tell us about your experience</div>
+
+    <div class="question-list" data-automation-id="questionList">
+      <div data-automation-id="questionItem" id="q1" aria-labelledby="q1-title">
+        <div data-automation-id="questionTitle" id="q1-title" role="heading" aria-level="3">How satisfied are you? *</div>
+        <div role="radiogroup" aria-labelledby="q1-title" data-automation-id="choiceGroup">
+          <label data-automation-id="choiceItem">
+            <input type="radio" name="satisfaction" value="very-satisfied" />
+            <span data-automation-id="choiceItemLabel">Very satisfied</span>
+          </label>
+          <label data-automation-id="choiceItem">
+            <input type="radio" name="satisfaction" value="neutral" />
+            <span data-automation-id="choiceItemLabel">Neutral</span>
+          </label>
+          <label data-automation-id="choiceItem">
+            <input type="radio" name="satisfaction" value="very-dissatisfied" />
+            <span data-automation-id="choiceItemLabel">Very dissatisfied</span>
+          </label>
+        </div>
+      </div>
+
+      <div data-automation-id="questionItem" id="q2" aria-labelledby="q2-title">
+        <div data-automation-id="questionTitle" id="q2-title" role="heading" aria-level="3">What is your full name? *</div>
+        <input type="text" data-automation-id="questionTextInput" aria-required="true" placeholder="Enter your answer" />
+      </div>
+
+      <div data-automation-id="questionItem" id="q3" aria-labelledby="q3-title">
+        <div data-automation-id="questionTitle" id="q3-title" role="heading" aria-level="3">Anything else you would like us to know?</div>
+        <textarea data-automation-id="questionTextarea" placeholder="Enter your answer"></textarea>
+      </div>
+    </div>
+
+    <div class="navigation-container" data-automation-id="navigationButtons">
+      <button type="button" data-automation-id="back-button" aria-disabled="false">Back</button>
+      <button type="button" data-automation-id="next-button">Next</button>
+    </div>
+  </div>
+</body>
+</html>

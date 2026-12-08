@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Event Feedback Survey - Microsoft Forms</title>
+  <script src="https://static2.sharepointonline.com/files/fabric/office-forms-client/forms.office.com.bundle.js"></script>
+</head>
+<body>
+  <div id="formRoot">
+    <h1>Event Feedback Survey</h1>
+    <div data-automation-id="progressBar" aria-label="Page 2 of 2">Page 2 of 2</div>
+
+    <div class="question-list" data-automation-id="questionList">
+      <div data-automation-id="questionItem" id="r1" aria-labelledby="r1-title">
+        <div data-automation-id="questionTitle" id="r1-title" role="heading" aria-level="3">How would you rate the event overall? *</div>
+        <div data-automation-id="ratingQuestion" role="group" aria-label="Rating">
+          <div role="button" aria-label="1" aria-pressed="false" data-automation-id="ratingButton"></div>
+          <div role="button" aria-label="2" aria-pressed="false" data-automation-id="ratingButton"></div>
+          <div role="button" aria-label="3" aria-pressed="false" data-automation-id="ratingButton"></div>
+          <div role="button" aria-label="4" aria-pressed="false" data-automation-id="ratingButton"></div>
+          <div role="button" aria-label="5" aria-pressed="false" data-automation-id="ratingButton"></div>
+        </div>
+      </div>
+
+      <div data-automation-id="questionItem" id="l1" aria-labelledby="l1-title">
+        <div data-automation-id="questionTitle" id="l1-title" role="heading" aria-level="3">Please rate each aspect of the event</div>
+        <table data-automation-id="likertTable">
+          <thead>
+            <tr>
+              <th scope="col"></th>
+              <th scope="col">Poor</th>
+              <th scope="col">Okay</th>
+              <th scope="col">Great</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Speakers</th>
+              <td><label><input type="radio" name="likert-speakers" value="Poor" /></label></td>
+              <td><label><input type="radio" name="likert-speakers" value="Okay" /></label></td>
+              <td><label><input type="radio" name="likert-speakers" value="Great" /></label></td>
+            </tr>
+            <tr>
+              <th scope="row">Venue</th>
+              <td><label><input type="radio" name="likert-venue" value="Poor" /></label></td>
+              <td><label><input type="radio" name="likert-venue" value="Okay" /></label></td>
+              <td><label><input type="radio" name="likert-venue" value="Great" /></label></td>
+            </tr>
+            <tr>
+              <th scope="row">Catering</th>
+              <td><label><input type="radio" name="likert-catering" value="Poor" /></label></td>
+              <td><label><input type="radio" name="likert-catering" value="Okay" /></label></td>
+              <td><label><input type="radio" name="likert-catering" value="Great" /></label></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div data-automation-id="questionItem" id="d1" aria-labelledby="d1-title">
+        <div data-automation-id="questionTitle" id="d1-title" role="heading" aria-level="3">Which day did you attend? *</div>
+        <div data-automation-id="dateQuestion">
+          <input type="date" data-automation-id="dateQuestionInput" />
+        </div>
+      </div>
+
+      <div data-automation-id="questionItem" id="c1" aria-labelledby="c1-title">
+        <div data-automation-id="questionTitle" id="c1-title" role="heading" aria-level="3">Which sessions did you attend?</div>
+        <div role="group" aria-labelledby="c1-title">
+          <label data-automation-id="choiceItem">
+            <input type="checkbox" name="sessions" value="keynote" />
+            <span data-automation-id="choiceItemLabel">Keynote</span>
+          </label>
+          <label data-automation-id="choiceItem">
+            <input type="checkbox" name="sessions" value="workshops" />
+            <span data-automation-id="choiceItemLabel">Workshops</span>
+          </label>
+          <label data-automation-id="choiceItem">
+            <input type="checkbox" name="sessions" value="panel" />
+            <span data-automation-id="choiceItemLabel">Panel discussion</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="navigation-container" data-automation-id="navigationButtons">
+      <button type="button" data-automation-id="back-button" aria-disabled="false">Back</button>
+      <button type="button" data-automation-id="submit-button">Submit</button>
+    </div>
+  </div>
+</body>
+</html>
