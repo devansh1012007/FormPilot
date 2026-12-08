@@ -1,0 +1,158 @@
+<!--
+  Fixture: advanced new-Google-Forms-style page (tests/adapters/google-forms.test.ts).
+  Content is assigned to document.documentElement.innerHTML, so it represents
+  the inner HTML of the <html> element (head + body only).
+  Contains: a linear scale, a multiple-choice checkbox group, a single-choice
+  group with an "Other" option, a rating grid, a dropdown, an unrecognized
+  control, an enabled Next button, a Back button and a hidden listitem of a
+  future section that must not be extracted.
+-->
+<head>
+  <meta charset="utf-8" />
+  <title>Team Retreat Survey</title>
+</head>
+<body>
+  <div class="freebirdFormviewerViewFormCard">
+    <div class="freebirdFormviewerViewFormHeader">
+      <div class="freebirdFormviewerViewHeaderTitle" role="heading" aria-level="1">Team Retreat Survey</div>
+    </div>
+
+    <form id="mG61Hd" action="https://docs.google.com/forms/d/e/1FAIpQLSfFAKEADV/formResponse" method="POST" target="_self">
+      <div class="freebirdFormviewerViewFormSection">
+        <div class="freebirdFormviewerViewSectionTitle" role="heading" aria-level="2">Section 2 of 3: Feedback</div>
+      </div>
+
+      <div class="freebirdFormviewerViewItemList" role="list">
+        <!-- Linear scale: radiogroup with aria-valuemin/aria-valuemax. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="linear-scale-satisfaction">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">How satisfied were you with the retreat?</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="radiogroup" aria-label="How satisfied were you with the retreat?" aria-valuemin="1" aria-valuemax="5">
+              <div role="radio" aria-checked="false" aria-label="1" data-value="1" tabindex="0"></div>
+              <div role="radio" aria-checked="false" aria-label="2" data-value="2" tabindex="0"></div>
+              <div role="radio" aria-checked="false" aria-label="3" data-value="3" tabindex="0"></div>
+              <div role="radio" aria-checked="false" aria-label="4" data-value="4" tabindex="0"></div>
+              <div role="radio" aria-checked="false" aria-label="5" data-value="5" tabindex="0"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multiple choice: checkbox group, required asterisk inside the heading. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="multi-choice-food">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Which activities did you enjoy?<span class="vnumgf" aria-label="Required indicator">*</span></div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="group" aria-label="Which activities did you enjoy?">
+              <div class="freebirdFormviewerViewItemsCheckboxChoice">
+                <div role="checkbox" aria-checked="false" aria-label="Hiking" data-value="hiking" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Hiking</div></div>
+              </div>
+              <div class="freebirdFormviewerViewItemsCheckboxChoice">
+                <div role="checkbox" aria-checked="false" aria-label="Kayaking" data-value="kayaking" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Kayaking</div></div>
+              </div>
+              <div class="freebirdFormviewerViewItemsCheckboxChoice">
+                <div role="checkbox" aria-checked="false" aria-label="Cooking class" data-value="cooking" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Cooking class</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single choice with an "Other" option that carries a free text input. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="single-choice-hear">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">How did you hear about the retreat?</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="radiogroup" aria-label="How did you hear about the retreat?">
+              <div class="freebirdFormviewerViewItemsRadioChoice">
+                <div role="radio" aria-checked="false" aria-label="From a colleague" data-value="colleague" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">From a colleague</div></div>
+              </div>
+              <div class="freebirdFormviewerViewItemsRadioChoice">
+                <div role="radio" aria-checked="false" aria-label="Company newsletter" data-value="newsletter" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Company newsletter</div></div>
+              </div>
+              <div class="freebirdFormviewerViewItemsRadioChoice freebirdFormviewerViewItemsRadioOtherChoice">
+                <div role="radio" aria-checked="false" aria-label="Other:" data-value="__other_option__" tabindex="0">
+                  <div class="docssharedWizToggleLabeledLabel">Other:</div>
+                  <input type="text" class="quantumWizTextinputPaperinputInput" aria-label="Other" dir="auto" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grid question: rows are radiogroups, required marker outside the heading. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="grid-rating">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Please rate each part of the retreat</div>
+            <div class="freebirdFormviewerViewItemsItemItemRequired" aria-label="Required indicator">*</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="grid" aria-label="Retreat ratings">
+              <div role="radiogroup" aria-label="Check-in process">
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Poor" data-value="poor" tabindex="0"></div></div>
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Average" data-value="average" tabindex="0"></div></div>
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Excellent" data-value="excellent" tabindex="0"></div></div>
+              </div>
+              <div role="radiogroup" aria-label="Guided hiking tour">
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Poor" data-value="poor" tabindex="0"></div></div>
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Average" data-value="average" tabindex="0"></div></div>
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Excellent" data-value="excellent" tabindex="0"></div></div>
+              </div>
+              <div role="radiogroup" aria-label="Final group dinner">
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Poor" data-value="poor" tabindex="0"></div></div>
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Average" data-value="average" tabindex="0"></div></div>
+                <div role="gridcell"><div role="radio" aria-checked="false" aria-label="Excellent" data-value="excellent" tabindex="0"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dropdown question: listbox with option children. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="dropdown-city">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Which office do you work from?</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="listbox" aria-label="Which office do you work from?" aria-expanded="false" aria-haspopup="listbox" tabindex="0">
+              <div role="option" aria-selected="false" data-value="berlin">Berlin</div>
+              <div role="option" aria-selected="false" data-value="tokyo">Tokyo</div>
+              <div role="option" aria-selected="false" data-value="nyc">New York</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unrecognized control: extracted with type 'unknown'. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="unknown-signature">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Sign your name</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="textbox" contenteditable="true" aria-label="Signature" class="SignatureCanvas"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="freebirdFormviewerViewNavigationControls">
+        <div class="freebirdFormviewerViewNavigationButtons">
+          <div role="button" class="freebirdNavigationButtonContent" aria-disabled="false" aria-label="Back">Back</div>
+          <div role="button" class="appsMaterialWizButtonEl" aria-disabled="false" aria-label="Next">Next</div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Items of a future section: hidden, must not be extracted. -->
+  <div aria-hidden="true" style="display: none;">
+    <div role="listitem" data-item-id="hidden-next-section-item">
+      <div role="heading" aria-level="3">Hidden future question</div>
+      <input type="text" aria-label="Hidden future question" />
+    </div>
+  </div>
+</body>

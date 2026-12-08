@@ -1,0 +1,70 @@
+<!--
+  Fixture: basic new-Google-Forms-style page (tests/adapters/google-forms.test.ts).
+  Content is assigned to document.documentElement.innerHTML, so it represents
+  the inner HTML of the <html> element (head + body only).
+-->
+<head>
+  <meta charset="utf-8" />
+  <title>Feedback Survey</title>
+</head>
+<body>
+  <div class="freebirdFormviewerViewFormCard">
+    <div class="freebirdFormviewerViewFormHeader">
+      <div class="freebirdFormviewerViewHeaderTitle" role="heading" aria-level="1">Feedback Survey</div>
+      <div class="freebirdFormviewerViewHeaderDescription">Tell us what you think about our services</div>
+    </div>
+
+    <form id="mG61Hd" action="https://docs.google.com/forms/d/e/1FAIpQLSfFAKEBASIC/formResponse" method="POST" target="_self">
+      <div class="freebirdFormviewerViewItemList" role="list">
+        <!-- Required short text question: required asterisk inside the heading. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="short-text-name" data-params="%.@.[1713185562]">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Your name<span class="vnumgf" aria-label="Required indicator">*</span></div>
+          </div>
+          <div class="freebirdFormviewerViewItemsTextItemWrapper">
+            <input type="text" class="quantumWizTextinputPaperinputInput" aria-label="Your name" dir="auto" aria-required="true" />
+          </div>
+        </div>
+
+        <!-- Single choice question: radiogroup with data-value + aria-label radios. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="single-choice-color">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Favorite color?</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsItemItemContent">
+            <div role="radiogroup" aria-label="Favorite color?">
+              <div class="freebirdFormviewerViewItemsRadioChoice">
+                <div role="radio" aria-checked="false" aria-label="Red" data-value="red" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Red</div></div>
+              </div>
+              <div class="freebirdFormviewerViewItemsRadioChoice">
+                <div role="radio" aria-checked="false" aria-label="Green" data-value="green" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Green</div></div>
+              </div>
+              <div class="freebirdFormviewerViewItemsRadioChoice">
+                <div role="radio" aria-checked="false" aria-label="Blue" data-value="blue" tabindex="0"></div>
+                <div class="docssharedWizToggleLabeledContainer"><div class="docssharedWizToggleLabeledLabel">Blue</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paragraph (long text) question. -->
+        <div role="listitem" class="freebirdFormviewerViewItemsItemItem" data-item-id="paragraph-feedback">
+          <div class="freebirdFormviewerViewItemsItemItemHeader">
+            <div class="freebirdFormviewerViewItemsItemItemTitle" role="heading" aria-level="3">Any additional feedback?</div>
+          </div>
+          <div class="freebirdFormviewerViewItemsTextItemWrapper">
+            <textarea class="quantumWizTextinputPapertextareaInput" aria-label="Any additional feedback?" rows="4" dir="auto"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="freebirdFormviewerViewNavigationControls">
+        <div class="freebirdFormviewerViewNavigationButtons">
+          <div role="button" class="appsMaterialWizButtonEl" aria-disabled="false">Submit</div>
+        </div>
+      </div>
+    </form>
+  </div>
+</body>
