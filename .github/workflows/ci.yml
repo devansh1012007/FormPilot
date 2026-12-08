@@ -26,3 +26,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Upload extension build
+        uses: actions/upload-artifact@v4
+        with:
+          name: formpilot-dist
+          path: dist
+          retention-days: 7
