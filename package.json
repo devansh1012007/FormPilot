@@ -3,9 +3,37 @@
   "version": "0.1.0",
   "private": true,
   "description": "Universal AI-powered online form automation - Chrome/Chromium browser extension with side panel GUI.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "typecheck": "echo bootstrap",
-    "test": "echo bootstrap",
-    "build": "echo bootstrap"
+    "dev": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsc --noEmit && vite build && vite build --config vite.config.content.ts",
+    "package": "npm run build && cd dist && zip -r ../formpilot.zip ."
+  },
+  "dependencies": {
+    "fuse.js": "^7.0.0",
+    "mammoth": "^1.8.0",
+    "papaparse": "^5.4.1",
+    "pdfjs-dist": "4.4.168",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "xlsx": "^0.18.5",
+    "yaml": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.0.268",
+    "@types/papaparse": "^5.3.14",
+    "@types/react": "^18.3.5",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "jsdom": "^24.1.0",
+    "typescript": "^5.6.2",
+    "vite": "^5.4.8",
+    "vitest": "^2.1.2"
   }
 }
