@@ -1,0 +1,11 @@
+{
+  "name": "formpilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Universal AI-powered online form automation - Chrome/Chromium browser extension with side panel GUI.",
+  "scripts": {
+    "typecheck": "echo bootstrap",
+    "test": "echo bootstrap",
+    "build": "echo bootstrap"
+  }
+}
