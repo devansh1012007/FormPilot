@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ARIA Controls Fixture</title>
+</head>
+<body>
+  <div id="widget-panel">
+    <span id="fruit-label">Favorite fruit</span>
+    <div id="fruit-listbox" role="listbox" aria-labelledby="fruit-label" aria-required="true">
+      <div role="option" id="opt-apple" aria-selected="false" onclick="this.setAttribute('aria-selected', 'true')">Apple</div>
+      <div role="option" id="opt-banana" aria-selected="false" onclick="this.setAttribute('aria-selected', 'true')">Banana</div>
+      <div role="option" id="opt-cherry" aria-selected="false" aria-hidden="true" onclick="this.setAttribute('aria-selected', 'true')">Cherry</div>
+    </div>
+
+    <div id="tos-checkbox" role="checkbox" tabindex="0" aria-label="Accept terms" aria-checked="false"
+         onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') === 'true' ? 'false' : 'true')"></div>
+
+    <div id="secret-checkbox" role="checkbox" aria-label="Hidden control" aria-checked="false" aria-hidden="true"></div>
+
+    <div id="volume-slider" role="slider" tabindex="0" aria-label="Volume"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="40"></div>
+
+    <span id="city-label">City</span>
+    <span id="province-label">Province</span>
+    <input type="text" id="city-input" name="city" role="combobox" aria-expanded="false"
+           aria-autocomplete="list" aria-labelledby="city-label province-label" />
+  </div>
+</body>
+</html>

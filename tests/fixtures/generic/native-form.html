@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Registration Form</title>
+</head>
+<body>
+  <form id="registration" action="/register" method="post">
+    <p>
+      <label for="fullname">Full name</label>
+      <input type="text" id="fullname" name="fullname" required />
+    </p>
+    <p>
+      <input type="email" id="email" name="email" placeholder="you@example.com" maxlength="100" />
+    </p>
+    <p>
+      <label for="country">Country</label>
+      <select id="country" name="country">
+        <option value="us">United States</option>
+        <option value="ca">Canada</option>
+        <option value="de">Germany</option>
+      </select>
+    </p>
+    <fieldset>
+      <legend>Plan</legend>
+      <label><input type="radio" name="plan" value="basic" onclick="this.checked = true" /> Basic</label>
+      <label><input type="radio" name="plan" value="pro" onclick="this.checked = true" /> Pro</label>
+      <label><input type="radio" name="plan" value="enterprise" onclick="this.checked = true" /> Enterprise</label>
+    </fieldset>
+    <fieldset>
+      <legend>Topics</legend>
+      <label><input type="checkbox" name="topics" value="react" /> React</label>
+      <label><input type="checkbox" name="topics" value="vue" /> Vue</label>
+      <label><input type="checkbox" name="topics" value="svelte" /> Svelte</label>
+    </fieldset>
+    <p>
+      <label for="bio">Bio</label>
+      <textarea id="bio" name="bio" minlength="10" maxlength="500"></textarea>
+    </p>
+    <p>
+      <label for="age">Age</label>
+      <input type="number" id="age" name="age" min="18" max="120" required />
+    </p>
+    <div class="actions">
+      <button type="button" id="next-btn" onclick="this.dataset.clicked = '1'">Next</button>
+      <button type="submit" id="submit-btn" onclick="this.dataset.clicked = '1'">Submit</button>
+    </div>
+  </form>
+</body>
+</html>
