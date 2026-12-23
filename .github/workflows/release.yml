@@ -27,7 +27,7 @@ jobs:
       - name: Package extension
         run: cd dist && zip -r "../formpilot-${GITHUB_REF_NAME}.zip" .
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: formpilot-*.zip
           generate_release_notes: true
