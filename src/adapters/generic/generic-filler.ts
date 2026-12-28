@@ -46,15 +46,15 @@ export async function fillGenericField(
   const matches = findControlsBySelector(question.locator.selector);
   if (matches.length === 0) return fail('element not found');
 
+  const index = Math.min(question.locator.index ?? 0, matches.length - 1);
+  const primary = matches[index];
+
   if (question.type === 'file_upload') {
-    return fail('file upload requires manual selection (unsupported)');
+    return fillFileInput(question, answer, primary, fail);
   }
   if (UNSUPPORTED_FILL_TYPES.has(question.type)) {
     return fail('unsupported control');
   }
-
-  const index = Math.min(question.locator.index ?? 0, matches.length - 1);
-  const primary = matches[index];
 
   if (primary instanceof HTMLSelectElement) {
     return fillSelect(primary, question, answer, fail);
@@ -66,6 +66,45 @@ export async function fillGenericField(
     return fillDropdown(question, answer, matches, primary, fail);
   }
   return fillTextControl(question, answer, primary, fail);
+}
+
+/**
+ * Assign a user-selected resume to a native file input. The payload is passed
+ * only for this field operation and is never persisted in answer history.
+ */
+function fillFileInput(
+  question: NormalizedQuestion,
+  answer: NormalizedAnswer,
+  primary: HTMLElement,
+  fail: (message: string) => FillResult,
+): FillResult {
+  if (!(primary instanceof HTMLInputElement) || primary.type !== 'file') {
+    return fail('resume upload requires a native file input');
+  }
+  const payload = answer.fileData;
+  if (!payload?.dataUrl || !payload.fileName) return fail('no resume file is available for this upload field');
+  try {
+    const match = /^data:([^;,]*);base64,([\s\S]*)$/.exec(payload.dataUrl);
+    if (!match) return fail('resume file payload is not a valid base64 data URL');
+    const binary = atob(match[2]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    const file = new File([bytes], payload.fileName, { type: payload.mimeType || match[1] || 'application/pdf' });
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    primary.files = transfer.files;
+    primary.dispatchEvent(new Event('input', { bubbles: true }));
+    primary.dispatchEvent(new Event('change', { bubbles: true }));
+    const verified = primary.files?.length === 1 && primary.files[0].name === payload.fileName;
+    return {
+      questionId: question.id,
+      success: verified,
+      verified,
+      message: verified ? 'resume file attached' : 'browser did not retain the selected resume file',
+    };
+  } catch {
+    return fail('browser could not attach the selected resume file');
+  }
 }
 
 /**

@@ -11,6 +11,7 @@ import { generateId } from '../../shared/utils';
 
 const PROVIDER_TYPES: ReadonlyArray<{ value: ProviderType; label: string }> = [
   { value: 'openai', label: 'OpenAI' },
+  { value: 'openrouter', label: 'OpenRouter' },
   { value: 'openai-compatible', label: 'OpenAI-compatible' },
   { value: 'gemini', label: 'Google Gemini' },
   { value: 'anthropic', label: 'Anthropic' },
@@ -171,7 +172,7 @@ export function ProviderPanel() {
           <input
             type="text"
             value={draft.model}
-            placeholder="e.g. gpt-4o-mini"
+            placeholder={draft.type === 'openrouter' ? 'e.g. openai/gpt-4o-mini' : 'e.g. gpt-4o-mini'}
             onChange={(event) => update('model', event.target.value)}
           />
         </label>
@@ -185,6 +186,9 @@ export function ProviderPanel() {
             onChange={(event) => update('apiKey', event.target.value)}
           />
         </label>
+        {draft.type === 'openrouter' && (
+          <p className="empty-note">Endpoint: https://openrouter.ai/api/v1. Enter a model ID such as openai/gpt-4o-mini.</p>
+        )}
         {BASE_URL_TYPES.has(draft.type) && (
           <label className="field-row grow">
             <span className="q-label">Base URL</span>

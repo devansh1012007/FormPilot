@@ -18,6 +18,8 @@ import type {
   ValidationResult,
 } from '../shared/types';
 import { findSubmitButton } from './dom-scanner';
+import { extractPageContext } from './page-context';
+import { detectAttention } from './attention-detector';
 
 /** Shape of the messages this content script understands. */
 interface IncomingMessage {
@@ -42,6 +44,7 @@ export interface ContentReply {
   state?: FormState;
   /** Present on FILL_FIELD / VALIDATE_FIELD / NAVIGATE / SUBMIT_FORM. */
   result?: FillResult | ValidationResult | NavigationResult | SubmissionResult;
+  pageContext?: import('../shared/types').PageContext;
   /** Present on failures. */
   error?: string;
 }
@@ -269,6 +272,8 @@ export async function handleMessage(raw: unknown): Promise<ContentReply> {
       return { ok: true, platform: 'content' };
     case 'DETECT_FORM':
       return handleDetectForm();
+    case 'GET_PAGE_CONTEXT':
+      return { ok: true, pageContext: extractPageContext(document, location.href) };
     case 'EXTRACT_FORM':
       return handleExtractForm();
     case 'GET_FORM_STATE':
@@ -283,6 +288,38 @@ export async function handleMessage(raw: unknown): Promise<ContentReply> {
       return handleSubmitForm();
     default:
       return { ok: false, error: 'unknown message type' };
+  }
+}
+
+// Publish a human-handoff alert on initial load and when dynamic page content changes.
+let lastAttentionId = '';
+function publishAttention(): void {
+  const notice = detectAttention(document, location.href);
+  if (!notice || notice.id === lastAttentionId) return;
+  lastAttentionId = notice.id;
+  if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+    void Promise.resolve(chrome.runtime.sendMessage({ type: 'ATTENTION_REQUIRED', payload: notice })).catch(() => undefined);
+  }
+}
+
+if (typeof document !== 'undefined') {
+  const scheduleAttentionCheck = (): void => { setTimeout(publishAttention, 250); };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleAttentionCheck, { once: true });
+  } else {
+    scheduleAttentionCheck();
+  }
+  if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+    let pending = false;
+    const observer = new MutationObserver(() => {
+      if (pending) return;
+      pending = true;
+      setTimeout(() => {
+        pending = false;
+        publishAttention();
+      }, 500);
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
   }
 }
 

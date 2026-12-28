@@ -14,6 +14,7 @@ export type { ChatMessage, ChatRequest, ChatResult, LLMProvider, ProviderCapabil
 /** Re-exported so consumers can import everything provider-related from one place. */
 export const PROVIDER_KIND_LABELS: Record<ProviderType, string> = {
   openai: 'OpenAI',
+  openrouter: 'OpenRouter',
   'openai-compatible': 'OpenAI-compatible endpoint',
   gemini: 'Google Gemini',
   anthropic: 'Anthropic',

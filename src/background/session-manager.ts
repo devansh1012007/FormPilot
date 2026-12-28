@@ -26,6 +26,8 @@ import type {
   NormalizedAnswer,
   NormalizedForm,
   NormalizedQuestion,
+  ResumeProfile,
+  PageContext,
 } from '../shared/types';
 import type {
   AnswerKeyFormat,
@@ -35,9 +37,12 @@ import type {
   SessionState,
 } from '../shared/messaging';
 import { generateId, normalizeText } from '../shared/utils';
+import { isResumeUploadQuestion, requiresApplicantConfirmation, selectResumeProfile } from '../job-applications/resume-selector';
 
 /** Answer-key storage prefix owned by the background layer. */
 const ANSWER_KEY_PREFIX = 'answerKeys/';
+const RESUME_PROFILE_PREFIX = 'resumeProfiles/';
+const JOB_APPLICATION_GUARDRAILS = 'Use the selected resume and user-provided memory as the only sources of truth for personal history. Never invent employers, dates, degrees, certifications, skills, metrics, work authorization, compensation or legal declarations. If a fact is unknown, return null and require applicant confirmation.';
 
 /** Dependencies injected into a SessionManager (all chrome-free). */
 export interface SessionManagerDeps {
@@ -132,6 +137,8 @@ export class SessionManager {
   private config: SessionConfig | undefined;
   private form: NormalizedForm | undefined;
   private orchestrator: AnswerOrchestrator | undefined;
+  private provider: LLMProvider | undefined;
+  private selectedResumeProfile: ResumeProfile | undefined;
   private progress: SessionProgress;
   private failedIds = new Set<string>();
   private seenIds = new Set<string>();
@@ -173,7 +180,16 @@ export class SessionManager {
    * SESSION_ENDED broadcast; start() itself never rejects.
    */
   async start(config: SessionConfig): Promise<void> {
+    if (config.jobApplication?.enabled) {
+      config = {
+        ...config,
+        submission: { ...config.submission, mode: 'manual', reviewBeforeSubmit: true },
+        prompt: { ...config.prompt, global: [config.prompt.global, JOB_APPLICATION_GUARDRAILS].filter(Boolean).join('\n\n') },
+      };
+    }
     this.config = config;
+    this.provider = undefined;
+    this.selectedResumeProfile = undefined;
     this.stopRequested = false;
     this.releaseGate();
     this.answers = {};
@@ -218,6 +234,42 @@ export class SessionManager {
     if (!detection || !detection.detected) {
       this.failSession(detection?.details ?? 'No supported form detected on this page');
       return;
+    }
+
+    // Use visible job requirements to select one of the user's local resume profiles.
+    if (config.jobApplication?.enabled) {
+      try {
+        const pageReply = await this.deps.sendTab<{ ok: boolean; pageContext?: PageContext }>({
+          type: 'GET_PAGE_CONTEXT',
+        });
+        const pageContext = pageReply?.pageContext;
+        if (pageReply?.ok && pageContext?.isJobApplication) {
+          const profiles = await this.loadResumeProfiles();
+          const selection = await selectResumeProfile(
+            pageContext,
+            profiles,
+            config.jobApplication.autoSelectResume === false ? undefined : this.provider,
+          );
+          if (selection) {
+            this.selectedResumeProfile = selection.profile;
+            this.progress.selectedResumeProfile = {
+              id: selection.profile.id,
+              name: selection.profile.name,
+              confidence: selection.confidence,
+              rationale: selection.rationale,
+            };
+            this.setState(
+              'detecting',
+              'Selected resume: ' + selection.profile.name + ' (' + selection.method + ', ' +
+                Math.round(selection.confidence * 100) + '% confidence)',
+            );
+          } else {
+            this.setState('detecting', 'Job application detected, but no resume profiles are saved yet.');
+          }
+        }
+      } catch {
+        // Job-page classification is best-effort; generic form filling remains available.
+      }
     }
 
     // 2. Extraction of the current section.
@@ -307,8 +359,7 @@ export class SessionManager {
       answer = this.toManualAnswer(question, manualValue as string);
     } else {
       try {
-        const context = await this.buildContext(question, config);
-        answer = (await orchestrator.answerQuestions([question], context))[0];
+        answer = await this.answerQuestion(question, config, orchestrator);
       } catch {
         answer = undefined;
       }
@@ -362,8 +413,7 @@ export class SessionManager {
 
       let answer: NormalizedAnswer | undefined;
       try {
-        const context = await this.buildContext(question, config);
-        answer = (await orchestrator.answerQuestions([question], context))[0];
+        answer = await this.answerQuestion(question, config, orchestrator);
       } catch {
         answer = undefined;
       }
@@ -390,24 +440,25 @@ export class SessionManager {
     const state = await this.fetchFormState();
     const hasNext = state ? state.canGoNext && !state.canSubmit : false;
 
-    if (config.submission.mode === 'manual' || !hasNext) {
-      this.setState('awaiting_review', state?.canSubmit ? 'Ready for review' : 'No further sections');
-      const automatic =
-        config.submission.mode === 'automatic' &&
-        state !== null &&
-        state.canSubmit &&
-        !config.submission.reviewBeforeSubmit;
-      if (automatic && state) {
-        await this.attemptAutoSubmit(state);
-      }
+    // Manual submission must not prevent navigation through intermediate pages.
+    // It only controls the final submit action.
+    if (hasNext && config.navigation.autoNext && state?.canGoNext) {
+      return this.goToNextSection();
+    }
+    if (hasNext) {
+      this.setState('awaiting_review', 'Automatic navigation disabled');
       return false;
     }
 
-    if (config.navigation.autoNext && state?.canGoNext) {
-      return this.goToNextSection();
+    this.setState('awaiting_review', state?.canSubmit ? 'Ready for review' : 'No further sections');
+    const automatic =
+      config.submission.mode === 'automatic' &&
+      state !== null &&
+      state.canSubmit &&
+      !config.submission.reviewBeforeSubmit;
+    if (automatic && state) {
+      await this.attemptAutoSubmit(state);
     }
-
-    this.setState('awaiting_review', 'Automatic navigation disabled');
     return false;
   }
 
@@ -509,13 +560,14 @@ export class SessionManager {
       return 'failed';
     }
 
-    this.recordSuccess(question, answer);
+    const safeAnswer = answer.fileData ? { ...answer, fileData: undefined } : answer;
+    this.recordSuccess(question, safeAnswer);
     const needsReview =
       !manual &&
       (answer.needsReview === true ||
         (typeof answer.confidence === 'number' && answer.confidence < config.confidenceThreshold));
     const status: AnswerOutcome = manual ? 'manual' : needsReview ? 'review' : 'answered';
-    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer, status } });
+    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer: safeAnswer, status } });
     return status;
   }
 
@@ -574,13 +626,72 @@ export class SessionManager {
       }
     } else if (config.sources.attachments) {
       try {
-        // Relevance-agnostic: attachments are chunked in ingestion order.
         context.retrievedChunks = (await this.attachments.getChunks()).slice(0, 5);
       } catch {
         context.retrievedChunks = [];
       }
     }
+    if (config.jobApplication?.enabled && this.selectedResumeProfile) {
+      context.retrievedChunks.unshift({
+        source: 'resume:' + this.selectedResumeProfile.name,
+        text: this.selectedResumeProfile.text.slice(0, 30000),
+        score: 1,
+      });
+    }
     return context;
+  }
+
+  /** Load saved resume profiles from local extension storage. */
+  private async loadResumeProfiles(): Promise<ResumeProfile[]> {
+    const keys = (await this.store.keys(RESUME_PROFILE_PREFIX)).sort();
+    const profiles: ResumeProfile[] = [];
+    for (const key of keys) {
+      const profile = await this.store.get<ResumeProfile>(key);
+      if (profile?.id && profile.text && profile.dataUrl) profiles.push(profile);
+    }
+    return profiles;
+  }
+
+  /** Avoid guessing applicant declarations and attach the selected resume file. */
+  private async answerQuestion(
+    question: NormalizedQuestion,
+    config: SessionConfig,
+    orchestrator: AnswerOrchestrator,
+  ): Promise<NormalizedAnswer> {
+    const questionText = question.title + ' ' + (question.description ?? '');
+    if (config.jobApplication?.enabled && requiresApplicantConfirmation(questionText)) {
+      return {
+        questionId: question.id,
+        questionTitle: question.title,
+        value: null,
+        source: 'manual',
+        confidence: 0,
+        needsReview: true,
+        explanation: 'Requires your confirmation. FormPilot will not guess personal, legal, eligibility or compensation information.',
+      };
+    }
+    if (
+      config.jobApplication?.enabled &&
+      this.selectedResumeProfile &&
+      question.type === 'file_upload' &&
+      isResumeUploadQuestion(questionText)
+    ) {
+      return {
+        questionId: question.id,
+        questionTitle: question.title,
+        value: this.selectedResumeProfile.fileName,
+        source: 'memory',
+        confidence: 1,
+        explanation: 'Attached the resume selected for this job.',
+        fileData: {
+          fileName: this.selectedResumeProfile.fileName,
+          mimeType: this.selectedResumeProfile.mimeType,
+          dataUrl: this.selectedResumeProfile.dataUrl,
+        },
+      };
+    }
+    const context = await this.buildContext(question, config);
+    return (await orchestrator.answerQuestions([question], context))[0];
   }
 
   /** Load (and cache) the active answer-key dataset for this session. */
@@ -594,10 +705,11 @@ export class SessionManager {
 
   /** Build the one-per-session answering orchestrator. */
   private async buildOrchestrator(config: SessionConfig): Promise<AnswerOrchestrator> {
+    const provider = await this.resolveProvider(config.providerId);
+    this.provider = provider;
     if (config.executionMode === 'non-ai') {
       return new AnswerOrchestrator(config);
     }
-    const provider = await this.resolveProvider(config.providerId);
     return new AnswerOrchestrator(config, provider);
   }
 
@@ -660,7 +772,7 @@ export class SessionManager {
     if (!(question.id in this.answers)) {
       this.progress.answeredCount += 1;
     }
-    this.answers[question.id] = answer;
+    this.answers[question.id] = answer.fileData ? { ...answer, fileData: undefined } : answer;
     void this.persist().catch(() => undefined);
   }
 
@@ -670,9 +782,10 @@ export class SessionManager {
       this.failedIds.add(question.id);
       this.progress.failedCount += 1;
     }
+    const safeAnswer = answer?.fileData ? { ...answer, fileData: undefined } : answer;
     this.deps.broadcast({
       type: 'QUESTION_UPDATE',
-      payload: answer ? { question, answer, status: 'failed' } : { question, status: 'failed' },
+      payload: safeAnswer ? { question, answer: safeAnswer, status: 'failed' } : { question, status: 'failed' },
     });
     void this.persist().catch(() => undefined);
   }

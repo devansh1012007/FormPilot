@@ -16,6 +16,7 @@ import type {
   ProviderConfig,
   SubmissionResult,
   ValidationResult,
+  AttentionNotice,
 } from './types';
 
 // ---------------------------------------------------------------------------
@@ -56,8 +57,15 @@ export interface SubmissionConfig {
   requireAllAnswered: boolean;
 }
 
+export interface JobApplicationConfig {
+  enabled: boolean;
+  autoSelectResume: boolean;
+  requireManualReview: boolean;
+}
+
 export interface SessionConfig {
   executionMode: 'non-ai' | 'ai' | 'hybrid';
+  jobApplication?: JobApplicationConfig;
   sources: AnswerSourcesConfig;
   providerId?: string;
   model?: string;
@@ -88,6 +96,7 @@ export interface SessionProgress {
   failedCount: number;
   currentQuestionId?: string;
   message?: string;
+  selectedResumeProfile?: { id: string; name: string; confidence: number; rationale: string };
 }
 
 export type AnswerKeyFormat = 'auto' | 'json' | 'markdown' | 'yaml' | 'csv' | 'txt';
@@ -107,7 +116,12 @@ export type ExtensionMessage =
   | { type: 'PING' }
   // detection and extraction (background <-> content)
   | { type: 'DETECT_FORM' }
+  | { type: 'GET_PAGE_CONTEXT' }
   | { type: 'DETECTION_RESULT'; payload: DetectionResult & { form?: NormalizedForm } }
+  | { type: 'ATTENTION_REQUIRED'; payload: AttentionNotice }
+  | { type: 'ATTENTION_EVENT'; payload: AttentionNotice }
+  | { type: 'GET_ATTENTION_NOTICE' }
+  | { type: 'CLEAR_ATTENTION_NOTICE' }
   | { type: 'EXTRACT_FORM' }
   | { type: 'FORM_EXTRACTED'; payload: NormalizedForm }
   | { type: 'GET_FORM_STATE' }

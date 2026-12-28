@@ -148,6 +148,39 @@ export interface DetectionResult {
   details?: string;
 }
 
+/** A locally stored resume profile. The original file is retained for upload controls. */
+export interface ResumeProfile {
+  id: string;
+  name: string;
+  targetRole: string;
+  fileName: string;
+  mimeType: string;
+  dataUrl: string;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Read-only page context extracted from visible document content. */
+export interface PageContext {
+  url: string;
+  hostname: string;
+  title: string;
+  description: string;
+  visibleText: string;
+  isJobApplication: boolean;
+}
+
+/** A user-attention event detected on a page. */
+export interface AttentionNotice {
+  id: string;
+  kind: 'captcha' | 'login' | 'verification';
+  title: string;
+  message: string;
+  url: string;
+  createdAt: number;
+}
+
 /** Snapshot of the current interactive state of a form. */
 export interface FormState {
   sectionIndex: number;
@@ -232,6 +265,8 @@ export interface NormalizedAnswer {
   explanation?: string;
   needsReview?: boolean;
   error?: string;
+  /** Ephemeral payload used only when assigning a user-selected file input. */
+  fileData?: { fileName: string; mimeType: string; dataUrl: string };
 }
 
 // ---------------------------------------------------------------------------
@@ -240,6 +275,7 @@ export interface NormalizedAnswer {
 
 export type ProviderType =
   | 'openai'
+  | 'openrouter'
   | 'openai-compatible'
   | 'gemini'
   | 'anthropic'

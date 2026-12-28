@@ -137,14 +137,18 @@ export class AnswerOrchestrator {
    */
   private reduceContext(context: AnswerContext): AnswerContext {
     const sources = this.config.sources ?? DEFAULT_SOURCES;
+    const resumeChunks = context.retrievedChunks.filter((chunk) => chunk.source.startsWith('resume:'));
+    const otherChunks = context.retrievedChunks.filter((chunk) => !chunk.source.startsWith('resume:'));
     const retrievedChunks = sources.vectorStore
       ? sources.attachments
-        ? context.retrievedChunks
-        : context.retrievedChunks.filter((chunk) => !ATTACHMENT_SOURCE_PATTERN.test(chunk.source))
-      : [];
+        ? otherChunks
+        : otherChunks.filter((chunk) => !ATTACHMENT_SOURCE_PATTERN.test(chunk.source))
+      : sources.attachments
+        ? otherChunks.filter((chunk) => ATTACHMENT_SOURCE_PATTERN.test(chunk.source))
+        : [];
     return {
       memorySnippets: sources.memory ? context.memorySnippets : [],
-      retrievedChunks,
+      retrievedChunks: [...resumeChunks, ...retrievedChunks],
       answerDataset: sources.answerKey ? context.answerDataset : undefined,
     };
   }

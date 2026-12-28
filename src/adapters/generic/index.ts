@@ -196,6 +196,9 @@ function isQuestionAnswered(
   matches: HTMLElement[],
   primary: HTMLElement,
 ): boolean {
+  if (question.type === 'file_upload' && primary instanceof HTMLInputElement) {
+    return primary.files !== null && primary.files.length > 0;
+  }
   if (primary instanceof HTMLSelectElement) return primary.value !== '';
   if (question.type === 'single_choice' || question.type === 'multiple_choice' || question.type === 'dropdown') {
     return matches.some((control) => isSelected(control));

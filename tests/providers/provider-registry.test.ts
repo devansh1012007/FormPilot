@@ -83,6 +83,9 @@ describe('ProviderRegistry.create', () => {
     expect(registry.create({ id: 'a', type: 'openai', model: 'gpt-4o-mini' })).toBeInstanceOf(
       OpenAICompatibleProvider,
     );
+    expect(registry.create({ id: 'router', type: 'openrouter', model: 'openai/gpt-4o-mini' })).toBeInstanceOf(
+      OpenAICompatibleProvider,
+    );
     expect(
       registry.create({ id: 'b', type: 'openai-compatible', baseUrl: 'http://localhost:1234/v1', model: 'm' }),
     ).toBeInstanceOf(OpenAICompatibleProvider);
@@ -92,6 +95,25 @@ describe('ProviderRegistry.create', () => {
     expect(registry.create({ id: 'f', type: 'lmstudio', model: 'qwen' })).toBeInstanceOf(OpenAICompatibleProvider);
     expect(registry.create({ id: 'g', type: 'llamacpp', model: 'llama' })).toBeInstanceOf(OpenAICompatibleProvider);
     expect(registry.create({ id: 'h', type: 'vllm', model: 'mixtral' })).toBeInstanceOf(OpenAICompatibleProvider);
+  });
+
+  it('uses the official OpenRouter API base URL without requiring a custom endpoint', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      expect(String(input)).toBe('https://openrouter.ai/api/v1/models');
+      return mockResponse({ data: [] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const registry = new ProviderRegistry(new FakeKeyValueStore());
+    const result = await registry.testProvider({
+      id: 'router',
+      type: 'openrouter',
+      apiKey: 'or-test-key',
+      model: 'openai/gpt-4o-mini',
+    });
+    expect(result.ok).toBe(true);
+    expect(result.message).toContain('OpenRouter');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('throws for unknown types and missing configuration', () => {

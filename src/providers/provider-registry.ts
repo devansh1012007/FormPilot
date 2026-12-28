@@ -10,6 +10,7 @@ import { createGeminiProvider } from './gemini';
 import { createLMStudioProvider, createLlamaCppProvider, createOllamaProvider, createVLLMProvider } from './local-inference';
 import { OpenAICompatibleProvider } from './openai-compatible';
 import { createOpenAIProvider } from './openai';
+import { createOpenRouterProvider } from './openrouter';
 
 /** Storage key prefix under which provider configs are persisted. */
 const STORAGE_PREFIX = 'providers/';
@@ -59,6 +60,8 @@ export class ProviderRegistry {
     switch (config.type) {
       case 'openai':
         return createOpenAIProvider(config);
+      case 'openrouter':
+        return createOpenRouterProvider(config);
       case 'openai-compatible':
         return new OpenAICompatibleProvider(config);
       case 'gemini':

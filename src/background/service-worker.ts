@@ -20,7 +20,7 @@ import type {
   ExtensionMessage,
   SessionConfig,
 } from '../shared/messaging';
-import type { AnswerDataset, KeyValueStore } from '../shared/types';
+import type { AnswerDataset, AttentionNotice, KeyValueStore } from '../shared/types';
 
 /** Stored answer-key entry shape (layout owned by the background layer). */
 interface StoredAnswerKey {
@@ -126,10 +126,50 @@ if (typeof chrome !== 'undefined') {
   }
 
   /** Central message handler for messages arriving from the side panel. */
-  async function handle(message: ExtensionMessage): Promise<unknown> {
+  async function handle(message: ExtensionMessage, senderTabId?: number): Promise<unknown> {
     switch (message.type) {
       case 'PING':
         return { ok: true, platform: 'background' };
+
+      case 'ATTENTION_REQUIRED': {
+        const notice: AttentionNotice = message.payload;
+        if (senderTabId !== undefined) {
+          // Stop at the next question boundary until the applicant handles the gate.
+          sessions.get(senderTabId)?.pause();
+        }
+        const previous = await store.get<AttentionNotice>('attention/last');
+        if (previous?.id === notice.id && Date.now() - previous.createdAt < 60_000) {
+          return { ok: true, duplicate: true };
+        }
+        await store.set('attention/last', notice);
+        await chrome.action.setBadgeText({ text: '!' });
+        await chrome.action.setBadgeBackgroundColor({ color: '#B45309' });
+        if (chrome.notifications?.create) {
+          await chrome.notifications.create('formpilot-attention', {
+            type: 'basic',
+            iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+            title: notice.title,
+            message: notice.message,
+            priority: 2,
+          });
+        }
+        broadcast({ type: 'ATTENTION_EVENT', payload: notice });
+        return { ok: true };
+      }
+
+      case 'GET_ATTENTION_NOTICE': {
+        return { ok: true, notice: await store.get<AttentionNotice>('attention/last') };
+      }
+
+      case 'CLEAR_ATTENTION_NOTICE': {
+        const previous = await store.get<AttentionNotice>('attention/last');
+        await store.remove('attention/last');
+        await chrome.action.setBadgeText({ text: '' });
+        if (previous && chrome.notifications?.clear) {
+          await chrome.notifications.clear('formpilot-attention');
+        }
+        return { ok: true };
+      }
 
       case 'DETECT_FORM': {
         const tabId = await getActiveTabId();
@@ -260,8 +300,8 @@ if (typeof chrome !== 'undefined') {
   });
 
   chrome.runtime.onMessage.addListener(
-    (message: unknown, _sender: unknown, sendResponse: (response?: unknown) => void) => {
-      handle(message as ExtensionMessage)
+    (message: unknown, sender: chrome.runtime.MessageSender, sendResponse: (response?: unknown) => void) => {
+      handle(message as ExtensionMessage, sender.tab?.id)
         .then((response) => sendResponse(response))
         .catch((error: unknown) =>
           sendResponse({
