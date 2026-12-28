@@ -236,6 +236,42 @@ export class SessionManager {
       return;
     }
 
+    // Use visible job requirements to select one of the user's local resume profiles.
+    if (config.jobApplication?.enabled) {
+      try {
+        const pageReply = await this.deps.sendTab<{ ok: boolean; pageContext?: PageContext }>({
+          type: 'GET_PAGE_CONTEXT',
+        });
+        const pageContext = pageReply?.pageContext;
+        if (pageReply?.ok && pageContext?.isJobApplication) {
+          const profiles = await this.loadResumeProfiles();
+          const selection = await selectResumeProfile(
+            pageContext,
+            profiles,
+            config.jobApplication.autoSelectResume === false ? undefined : this.provider,
+          );
+          if (selection) {
+            this.selectedResumeProfile = selection.profile;
+            this.progress.selectedResumeProfile = {
+              id: selection.profile.id,
+              name: selection.profile.name,
+              confidence: selection.confidence,
+              rationale: selection.rationale,
+            };
+            this.setState(
+              'detecting',
+              'Selected resume: ' + selection.profile.name + ' (' + selection.method + ', ' +
+                Math.round(selection.confidence * 100) + '% confidence)',
+            );
+          } else {
+            this.setState('detecting', 'Job application detected, but no resume profiles are saved yet.');
+          }
+        }
+      } catch {
+        // Job-page classification is best-effort; generic form filling remains available.
+      }
+    }
+
     // 2. Extraction of the current section.
     let form: NormalizedForm;
     try {
@@ -323,8 +359,7 @@ export class SessionManager {
       answer = this.toManualAnswer(question, manualValue as string);
     } else {
       try {
-        const context = await this.buildContext(question, config);
-        answer = (await orchestrator.answerQuestions([question], context))[0];
+        answer = await this.answerQuestion(question, config, orchestrator);
       } catch {
         answer = undefined;
       }
@@ -378,8 +413,7 @@ export class SessionManager {
 
       let answer: NormalizedAnswer | undefined;
       try {
-        const context = await this.buildContext(question, config);
-        answer = (await orchestrator.answerQuestions([question], context))[0];
+        answer = await this.answerQuestion(question, config, orchestrator);
       } catch {
         answer = undefined;
       }
