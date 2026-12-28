@@ -560,13 +560,14 @@ export class SessionManager {
       return 'failed';
     }
 
-    this.recordSuccess(question, answer);
+    const safeAnswer = answer.fileData ? { ...answer, fileData: undefined } : answer;
+    this.recordSuccess(question, safeAnswer);
     const needsReview =
       !manual &&
       (answer.needsReview === true ||
         (typeof answer.confidence === 'number' && answer.confidence < config.confidenceThreshold));
     const status: AnswerOutcome = manual ? 'manual' : needsReview ? 'review' : 'answered';
-    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer, status } });
+    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer: safeAnswer, status } });
     return status;
   }
 
@@ -771,7 +772,7 @@ export class SessionManager {
     if (!(question.id in this.answers)) {
       this.progress.answeredCount += 1;
     }
-    this.answers[question.id] = answer;
+    this.answers[question.id] = answer.fileData ? { ...answer, fileData: undefined } : answer;
     void this.persist().catch(() => undefined);
   }
 
