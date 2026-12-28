@@ -16,6 +16,8 @@ import { SubmissionPanel } from './components/SubmissionPanel';
 import { ControlBar } from './components/ControlBar';
 import { StatusBar } from './components/StatusBar';
 import { QuestionReviewList } from './components/QuestionReviewList';
+import { ResumeProfilesPanel } from './components/ResumeProfilesPanel';
+import { AttentionBell } from './components/AttentionBell';
 
 /** Sticky panel header: title, session state chip and refresh button. */
 function AppHeader() {
@@ -30,6 +32,7 @@ function AppHeader() {
         <span className="state-dot" />
         {sessionState.replace(/_/g, ' ')}
       </span>
+      <AttentionBell />
       <button type="button" className="btn btn-small" onClick={() => void refresh()} disabled={detecting}>
         {detecting ? (
           <>
@@ -55,6 +58,7 @@ export function App() {
           <ExecutionModePanel />
           <AnswerSourcesPanel />
           <MemoryFilesPanel />
+          <ResumeProfilesPanel />
           <ProviderPanel />
           <PromptEditorPanel />
           <NavigationPanel />
