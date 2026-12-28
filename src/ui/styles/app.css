@@ -679,3 +679,48 @@ input[type='radio'] {
   white-space: nowrap;
   border: 0;
 }
+
+
+/* ------------------------------------------------------ job application mode */
+
+.job-application-card {
+  border-color: #bfdbfe;
+  border-top: 3px solid var(--fp-primary);
+  box-shadow: var(--fp-shadow-raised);
+}
+
+.job-application-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.job-application-heading .card-title {
+  margin-bottom: 2px;
+  color: var(--fp-primary);
+}
+
+.job-application-subtitle,
+.job-application-description {
+  margin: 0;
+  font-size: 11px;
+  color: var(--fp-text-muted);
+}
+
+.job-application-description {
+  margin: 8px 0 10px;
+}
+
+.job-application-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.attention-bell-icon {
+  display: inline-flex;
+  align-items: center;
+}
