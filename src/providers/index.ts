@@ -18,6 +18,7 @@ export { OpenAICompatibleProvider } from './openai-compatible';
 export type { OpenAICompatibleDefaults, OpenAICompatibleOptions } from './openai-compatible';
 
 export { createOpenAIProvider } from './openai';
+export { createOpenRouterProvider } from './openrouter';
 export { GeminiProvider, createGeminiProvider } from './gemini';
 export { AnthropicProvider, createAnthropicProvider } from './anthropic';
 export {
