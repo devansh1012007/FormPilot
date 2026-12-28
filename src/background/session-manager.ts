@@ -307,7 +307,8 @@ export class SessionManager {
       answer = this.toManualAnswer(question, manualValue as string);
     } else {
       try {
-        answer = await this.answerQuestion(question, config, orchestrator);
+        const context = await this.buildContext(question, config);
+        answer = (await orchestrator.answerQuestions([question], context))[0];
       } catch {
         answer = undefined;
       }
@@ -361,7 +362,8 @@ export class SessionManager {
 
       let answer: NormalizedAnswer | undefined;
       try {
-        answer = await this.answerQuestion(question, config, orchestrator);
+        const context = await this.buildContext(question, config);
+        answer = (await orchestrator.answerQuestions([question], context))[0];
       } catch {
         answer = undefined;
       }
@@ -507,13 +509,14 @@ export class SessionManager {
       return 'failed';
     }
 
-    this.recordSuccess(question, answer);
+    const safeAnswer = answer.fileData ? { ...answer, fileData: undefined } : answer;
+    this.recordSuccess(question, safeAnswer);
     const needsReview =
       !manual &&
       (answer.needsReview === true ||
         (typeof answer.confidence === 'number' && answer.confidence < config.confidenceThreshold));
     const status: AnswerOutcome = manual ? 'manual' : needsReview ? 'review' : 'answered';
-    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer, status } });
+    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer: safeAnswer, status } });
     return status;
   }
 
@@ -572,74 +575,13 @@ export class SessionManager {
       }
     } else if (config.sources.attachments) {
       try {
+        // Relevance-agnostic: attachments are chunked in ingestion order.
         context.retrievedChunks = (await this.attachments.getChunks()).slice(0, 5);
       } catch {
         context.retrievedChunks = [];
       }
     }
-    if (config.jobApplication?.enabled && this.selectedResumeProfile) {
-      context.retrievedChunks.unshift({
-        source: 'resume:' + this.selectedResumeProfile.name,
-        text: this.selectedResumeProfile.text.slice(0, 30000),
-        score: 1,
-      });
-    }
     return context;
-  }
-
-  /** Load saved resume profiles from local extension storage. */
-  private async loadResumeProfiles(): Promise<ResumeProfile[]> {
-    const keys = (await this.store.keys(RESUME_PROFILE_PREFIX)).sort();
-    const profiles: ResumeProfile[] = [];
-    for (const key of keys) {
-      const profile = await this.store.get<ResumeProfile>(key);
-      if (profile?.id && profile.text && profile.dataUrl) profiles.push(profile);
-    }
-    return profiles;
-  }
-
-  /** Avoid guessing personal/legal declarations and attach the selected resume file. */
-  private async answerQuestion(
-    question: NormalizedQuestion,
-    config: SessionConfig,
-    orchestrator: AnswerOrchestrator,
-  ): Promise<NormalizedAnswer> {
-    const questionText = question.title + ' ' + (question.description ?? '');
-    if (config.jobApplication?.enabled && requiresApplicantConfirmation(questionText)) {
-      return {
-        questionId: question.id,
-        questionTitle: question.title,
-        value: null,
-        source: 'manual',
-        confidence: 0,
-        needsReview: true,
-        explanation: 'Requires your confirmation. FormPilot will not guess personal, legal, eligibility or compensation information.',
-      };
-    }
-
-    if (
-      config.jobApplication?.enabled &&
-      this.selectedResumeProfile &&
-      question.type === 'file_upload' &&
-      isResumeUploadQuestion(questionText)
-    ) {
-      return {
-        questionId: question.id,
-        questionTitle: question.title,
-        value: this.selectedResumeProfile.fileName,
-        source: 'memory',
-        confidence: 1,
-        explanation: 'Attached the resume selected for this job.',
-        fileData: {
-          fileName: this.selectedResumeProfile.fileName,
-          mimeType: this.selectedResumeProfile.mimeType,
-          dataUrl: this.selectedResumeProfile.dataUrl,
-        },
-      };
-    }
-
-    const context = await this.buildContext(question, config);
-    return (await orchestrator.answerQuestions([question], context))[0];
   }
 
   /** Load (and cache) the active answer-key dataset for this session. */
@@ -653,11 +595,10 @@ export class SessionManager {
 
   /** Build the one-per-session answering orchestrator. */
   private async buildOrchestrator(config: SessionConfig): Promise<AnswerOrchestrator> {
-    const provider = await this.resolveProvider(config.providerId);
-    this.provider = provider;
     if (config.executionMode === 'non-ai') {
       return new AnswerOrchestrator(config);
     }
+    const provider = await this.resolveProvider(config.providerId);
     return new AnswerOrchestrator(config, provider);
   }
 
@@ -720,7 +661,7 @@ export class SessionManager {
     if (!(question.id in this.answers)) {
       this.progress.answeredCount += 1;
     }
-    this.answers[question.id] = answer;
+    this.answers[question.id] = answer.fileData ? { ...answer, fileData: undefined } : answer;
     void this.persist().catch(() => undefined);
   }
 
