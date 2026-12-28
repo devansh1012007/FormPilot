@@ -90,8 +90,9 @@ export function mergeSessionConfig(stored: StorableSessionConfig | undefined | n
     submission: { ...defaults.submission, ...(stored.submission ?? {}) },
     memoryFiles: Array.isArray(stored.memoryFiles) ? [...stored.memoryFiles] : [],
     jobApplication: {
-      ...defaults.jobApplication,
-      ...(stored.jobApplication ?? {}),
+      enabled: stored.jobApplication?.enabled ?? defaults.jobApplication?.enabled ?? false,
+      autoSelectResume: stored.jobApplication?.autoSelectResume ?? defaults.jobApplication?.autoSelectResume ?? true,
+      requireManualReview: stored.jobApplication?.requireManualReview ?? defaults.jobApplication?.requireManualReview ?? true,
     },
   };
   if (typeof merged.confidenceThreshold !== 'number' || Number.isNaN(merged.confidenceThreshold)) {
