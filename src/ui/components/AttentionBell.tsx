@@ -45,7 +45,13 @@ export function AttentionBell() {
         aria-expanded={expanded}
         onClick={() => setExpanded((value) => !value)}
       >
-        Alerts{notice ? ' • 1' : ''}
+        <span className="attention-bell-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+            <path d="M10 21h4" />
+          </svg>
+        </span>
+        Notifications{notice ? ' • 1' : ''}
       </button>
       {expanded && notice && (
         <div className="banner banner-error">

@@ -55,10 +55,10 @@ export function App() {
         <AppHeader />
         <main className="app-body">
           <DetectionPanel />
+          <ResumeProfilesPanel />
           <ExecutionModePanel />
           <AnswerSourcesPanel />
           <MemoryFilesPanel />
-          <ResumeProfilesPanel />
           <ProviderPanel />
           <PromptEditorPanel />
           <NavigationPanel />

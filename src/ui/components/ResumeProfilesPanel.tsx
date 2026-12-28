@@ -8,6 +8,7 @@ import { generateId } from '../../shared/utils';
 import { parseDocument } from '../../knowledge/document-parser';
 import { panelStorage } from '../lib/bridge';
 import { usePanel } from '../state/SessionContext';
+import { useSession } from '../hooks/useSession';
 
 const PREFIX = 'resumeProfiles/';
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -27,6 +28,7 @@ function roleFromFilename(fileName: string): string {
 
 export function ResumeProfilesPanel() {
   const { state, patchSettings } = usePanel();
+  const { start } = useSession();
   const [profiles, setProfiles] = useState<ResumeProfile[]>([]);
   const [targetRole, setTargetRole] = useState('');
   const [busy, setBusy] = useState(false);
@@ -99,10 +101,38 @@ export function ResumeProfilesPanel() {
   const jobSettings = state.settings.jobApplication ?? {
     enabled: false, autoSelectResume: true, requireManualReview: true,
   };
+  const sessionState = state.progress?.state ?? 'idle';
+  const canStart = !state.progress || ['idle', 'done', 'error'].includes(sessionState);
+  const startApplication = async () => {
+    const jobApplication = {
+      ...jobSettings,
+      enabled: true,
+      requireManualReview: true,
+    };
+    const config = {
+      ...state.settings,
+      jobApplication,
+      submission: {
+        ...state.settings.submission,
+        mode: 'manual' as const,
+        reviewBeforeSubmit: true,
+      },
+    };
+    patchSettings({ jobApplication });
+    await start(config);
+  };
 
   return (
-    <section className="card">
-      <h2 className="card-title">Job applications and resumes</h2>
+    <section className="card job-application-card">
+      <div className="job-application-heading">
+        <div>
+          <h2 className="card-title">Job applications</h2>
+          <p className="job-application-subtitle">Resume profiles and automatic application filling</p>
+        </div>
+        <span className={'badge ' + (jobSettings.enabled ? 'badge-on' : 'badge-off')}>
+          {jobSettings.enabled ? 'Enabled' : 'Disabled'}
+        </span>
+      </div>
       <label className="field-row">
         <input
           type="checkbox"
@@ -117,9 +147,9 @@ export function ResumeProfilesPanel() {
         />
         <span>Enable resume-aware job application mode</span>
       </label>
-      <p className="empty-note">
-        Import one resume per target role. FormPilot reads job requirements, selects the closest profile,
-        grounds answers in its text, and attaches the original document to Resume/CV upload fields.
+      <p className="job-application-description">
+        Add one resume per target role. FormPilot compares each job description against your profiles,
+        selects the strongest match, fills supported fields and attaches the matching CV.
       </p>
       <p className="empty-note">
         Privacy: files stay in local browser storage. When job mode uses a cloud model, extracted resume
@@ -175,6 +205,19 @@ export function ResumeProfilesPanel() {
           <p>{Math.round(state.progress.selectedResumeProfile.confidence * 100)}% selection confidence. {state.progress.selectedResumeProfile.rationale}</p>
         </div>
       )}
+      <div className="job-application-actions">
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          disabled={!canStart || profiles.length === 0}
+          onClick={() => void startApplication()}
+        >
+          Start job application filling
+        </button>
+        <span className="hint">
+          {profiles.length === 0 ? 'Import at least one resume profile to enable starting.' : 'Final submission always stays manual. You review before applying.'}
+        </span>
+      </div>
       {notice && <p className={'banner ' + (notice.ok ? 'banner-success' : 'banner-error')}>{notice.text}</p>}
       {busy && <p className="empty-note">Importing and extracting resume text…</p>}
     </section>
