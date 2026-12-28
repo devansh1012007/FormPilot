@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FormPilot",
   "version": "0.1.0",
-  "description": "Universal AI-powered online form automation. Detects, answers, fills and submits online forms on Google Forms, Microsoft Forms and beyond.",
+  "description": "Resume-aware AI form automation with user-controlled review and multi-step form filling.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon16.png",
@@ -24,8 +24,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/content-entry.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/content-entry.js"
+      ],
       "run_at": "document_idle",
       "all_frames": true
     }
@@ -33,6 +37,16 @@
   "side_panel": {
     "default_path": "sidepanel.html"
   },
-  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage", "sidePanel", "tabs"],
-  "host_permissions": ["<all_urls>"]
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "unlimitedStorage",
+    "sidePanel",
+    "tabs",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
 }
