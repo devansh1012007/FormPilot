@@ -223,3 +223,17 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for the development setup, scripts, tes
 ## License
 
 [MIT](./LICENSE)
+
+## Job application mode
+
+FormPilot includes a resume-aware workflow for job applications. Import one PDF, DOCX, TXT or Markdown resume per target role in the side panel, enable **Resume-aware job application mode**, then start a session on the application page. FormPilot reads the visible job requirements, selects the closest saved profile using your configured model (with local keyword matching as a fallback), grounds responses in the selected resume, and can attach the original resume to Resume/CV file inputs.
+
+Intermediate form sections can be navigated automatically where the active adapter supports them. Job application sessions always stop for review and never click the final Submit button. Work authorization, compensation, visa/sponsorship, legal, demographic and other applicant declarations are left for you to answer. Login, email/OTP verification and CAPTCHA gates trigger a Brave notification; FormPilot does not bypass them.
+
+**Privacy:** resume files and extracted text are stored in local extension storage. When job mode is enabled, extracted resume text and visible job-page context are sent to the configured inference provider for role matching and answers. Review that provider's data policies before using a cloud model.
+
+See [Job Application Mode](docs/JOB-APPLICATION-MODE.md) for setup, behavior, privacy and compatibility limits.
+
+### OpenRouter
+
+OpenRouter is a dedicated provider option. Select **OpenRouter**, enter your API key and a model ID such as `openai/gpt-4o-mini`. FormPilot uses `https://openrouter.ai/api/v1` automatically.
