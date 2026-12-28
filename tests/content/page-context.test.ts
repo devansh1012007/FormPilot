@@ -10,7 +10,10 @@ describe('page context extraction', () => {
 
   it('extracts bounded visible text and page metadata', () => {
     document.title = 'Software Engineer Application';
-    document.head.innerHTML = '<meta name="description" content="Apply for this role">';
+    const description = document.createElement('meta');
+    description.name = 'description';
+    description.content = 'Apply for this role';
+    document.head.append(description);
     document.body.innerHTML = '<main><h1>Backend Engineer</h1><p>Apply for this job</p></main>';
     const context = extractPageContext(document, 'https://example.com/jobs/backend/apply');
     expect(context.title).toBe('Software Engineer Application');
