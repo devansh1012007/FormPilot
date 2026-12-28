@@ -21,6 +21,7 @@ export interface StorableSessionConfig {
   submission?: Partial<SubmissionConfig>;
   confidenceThreshold?: number;
   memoryFiles?: string[];
+  jobApplication?: Partial<SessionConfig['jobApplication']>;
 }
 
 /**
@@ -61,6 +62,11 @@ export function makeDefaultSessionConfig(): SessionConfig {
     },
     confidenceThreshold: 0.75,
     memoryFiles: [],
+    jobApplication: {
+      enabled: false,
+      autoSelectResume: true,
+      requireManualReview: true,
+    },
   };
 }
 
@@ -83,6 +89,10 @@ export function mergeSessionConfig(stored: StorableSessionConfig | undefined | n
     navigation: { ...defaults.navigation, ...(stored.navigation ?? {}) },
     submission: { ...defaults.submission, ...(stored.submission ?? {}) },
     memoryFiles: Array.isArray(stored.memoryFiles) ? [...stored.memoryFiles] : [],
+    jobApplication: {
+      ...defaults.jobApplication,
+      ...(stored.jobApplication ?? {}),
+    },
   };
   if (typeof merged.confidenceThreshold !== 'number' || Number.isNaN(merged.confidenceThreshold)) {
     merged.confidenceThreshold = defaults.confidenceThreshold;
