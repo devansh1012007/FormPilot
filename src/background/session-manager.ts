@@ -390,24 +390,25 @@ export class SessionManager {
     const state = await this.fetchFormState();
     const hasNext = state ? state.canGoNext && !state.canSubmit : false;
 
-    if (config.submission.mode === 'manual' || !hasNext) {
-      this.setState('awaiting_review', state?.canSubmit ? 'Ready for review' : 'No further sections');
-      const automatic =
-        config.submission.mode === 'automatic' &&
-        state !== null &&
-        state.canSubmit &&
-        !config.submission.reviewBeforeSubmit;
-      if (automatic && state) {
-        await this.attemptAutoSubmit(state);
-      }
+    // Manual submission must not prevent navigation through intermediate pages.
+    // It only controls the final submit action.
+    if (hasNext && config.navigation.autoNext && state?.canGoNext) {
+      return this.goToNextSection();
+    }
+    if (hasNext) {
+      this.setState('awaiting_review', 'Automatic navigation disabled');
       return false;
     }
 
-    if (config.navigation.autoNext && state?.canGoNext) {
-      return this.goToNextSection();
+    this.setState('awaiting_review', state?.canSubmit ? 'Ready for review' : 'No further sections');
+    const automatic =
+      config.submission.mode === 'automatic' &&
+      state !== null &&
+      state.canSubmit &&
+      !config.submission.reviewBeforeSubmit;
+    if (automatic && state) {
+      await this.attemptAutoSubmit(state);
     }
-
-    this.setState('awaiting_review', 'Automatic navigation disabled');
     return false;
   }
 
@@ -509,14 +510,13 @@ export class SessionManager {
       return 'failed';
     }
 
-    const safeAnswer = answer.fileData ? { ...answer, fileData: undefined } : answer;
-    this.recordSuccess(question, safeAnswer);
+    this.recordSuccess(question, answer);
     const needsReview =
       !manual &&
       (answer.needsReview === true ||
         (typeof answer.confidence === 'number' && answer.confidence < config.confidenceThreshold));
     const status: AnswerOutcome = manual ? 'manual' : needsReview ? 'review' : 'answered';
-    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer: safeAnswer, status } });
+    this.deps.broadcast({ type: 'QUESTION_UPDATE', payload: { question, answer, status } });
     return status;
   }
 
@@ -661,7 +661,7 @@ export class SessionManager {
     if (!(question.id in this.answers)) {
       this.progress.answeredCount += 1;
     }
-    this.answers[question.id] = answer.fileData ? { ...answer, fileData: undefined } : answer;
+    this.answers[question.id] = answer;
     void this.persist().catch(() => undefined);
   }
 
@@ -671,9 +671,10 @@ export class SessionManager {
       this.failedIds.add(question.id);
       this.progress.failedCount += 1;
     }
+    const safeAnswer = answer?.fileData ? { ...answer, fileData: undefined } : answer;
     this.deps.broadcast({
       type: 'QUESTION_UPDATE',
-      payload: answer ? { question, answer, status: 'failed' } : { question, status: 'failed' },
+      payload: safeAnswer ? { question, answer: safeAnswer, status: 'failed' } : { question, status: 'failed' },
     });
     void this.persist().catch(() => undefined);
   }
