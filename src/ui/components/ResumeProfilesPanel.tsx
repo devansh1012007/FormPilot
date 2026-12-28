@@ -212,9 +212,11 @@ export function ResumeProfilesPanel() {
           disabled={!canStart || profiles.length === 0}
           onClick={() => void startApplication()}
         >
-          {profiles.length === 0 ? 'Import a resume to start' : 'Start job application filling'}
+          Start job application filling
         </button>
-        <span className="hint">Final submission always stays manual. You review before applying.</span>
+        <span className="hint">
+          {profiles.length === 0 ? 'Import at least one resume profile to enable starting.' : 'Final submission always stays manual. You review before applying.'}
+        </span>
       </div>
       {notice && <p className={'banner ' + (notice.ok ? 'banner-success' : 'banner-error')}>{notice.text}</p>}
       {busy && <p className="empty-note">Importing and extracting resume text…</p>}
