@@ -87,8 +87,21 @@ const NAV_PATTERNS: Record<'next' | 'previous', RegExp> = {
  */
 export function isScannableControl(el: Element): boolean {
   if (el.tagName === 'INPUT') {
-    const type = ((el as HTMLInputElement).type || 'text').toLowerCase();
+    const input = el as HTMLInputElement;
+    const type = (input.type || 'text').toLowerCase();
     if (EXCLUDED_INPUT_TYPES.has(type)) return false;
+    if (type === 'file' && isVisible(el)) return true;
+    if (type === 'file') {
+      const visibleLabel = Array.from(input.labels ?? []).some((label) => isVisible(label));
+      const hasAccessibleName = Boolean(
+        input.getAttribute('aria-label') ||
+        input.getAttribute('aria-labelledby') ||
+        input.getAttribute('name') ||
+        input.getAttribute('accept') ||
+        input.getAttribute('title')
+      );
+      return visibleLabel && hasAccessibleName;
+    }
   }
   return isVisible(el);
 }

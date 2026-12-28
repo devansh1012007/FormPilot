@@ -126,13 +126,17 @@ if (typeof chrome !== 'undefined') {
   }
 
   /** Central message handler for messages arriving from the side panel. */
-  async function handle(message: ExtensionMessage): Promise<unknown> {
+  async function handle(message: ExtensionMessage, senderTabId?: number): Promise<unknown> {
     switch (message.type) {
       case 'PING':
         return { ok: true, platform: 'background' };
 
       case 'ATTENTION_REQUIRED': {
         const notice: AttentionNotice = message.payload;
+        if (senderTabId !== undefined) {
+          // Stop at the next question boundary until the applicant handles the gate.
+          sessions.get(senderTabId)?.pause();
+        }
         const previous = await store.get<AttentionNotice>('attention/last');
         if (previous?.id === notice.id && Date.now() - previous.createdAt < 60_000) {
           return { ok: true, duplicate: true };
@@ -296,8 +300,8 @@ if (typeof chrome !== 'undefined') {
   });
 
   chrome.runtime.onMessage.addListener(
-    (message: unknown, _sender: unknown, sendResponse: (response?: unknown) => void) => {
-      handle(message as ExtensionMessage)
+    (message: unknown, sender: chrome.runtime.MessageSender, sendResponse: (response?: unknown) => void) => {
+      handle(message as ExtensionMessage, sender.tab?.id)
         .then((response) => sendResponse(response))
         .catch((error: unknown) =>
           sendResponse({

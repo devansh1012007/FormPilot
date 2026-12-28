@@ -84,7 +84,7 @@ function fillFileInput(
   const payload = answer.fileData;
   if (!payload?.dataUrl || !payload.fileName) return fail('no resume file is available for this upload field');
   try {
-    const match = /^data:([^;,]*);base64,([\\s\\S]*)$/.exec(payload.dataUrl);
+    const match = /^data:([^;,]*);base64,([\s\S]*)$/.exec(payload.dataUrl);
     if (!match) return fail('resume file payload is not a valid base64 data URL');
     const binary = atob(match[2]);
     const bytes = new Uint8Array(binary.length);
