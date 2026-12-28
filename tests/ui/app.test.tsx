@@ -28,6 +28,10 @@ describe('App', () => {
       expect(text).toContain('Execution mode');
       expect(text).toContain('Answer sources');
       expect(text).toContain('Memory files');
+      expect(text).toContain('Job applications');
+      expect(text).toContain('Start job application filling');
+      expect(text).toContain('Import resumes');
+      expect(text).toContain('Notifications');
       expect(text).toContain('AI provider');
       expect(text).toContain('Prompt');
       expect(text).toContain('Navigation');
