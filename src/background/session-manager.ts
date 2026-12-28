@@ -26,6 +26,8 @@ import type {
   NormalizedAnswer,
   NormalizedForm,
   NormalizedQuestion,
+  ResumeProfile,
+  PageContext,
 } from '../shared/types';
 import type {
   AnswerKeyFormat,
@@ -35,9 +37,12 @@ import type {
   SessionState,
 } from '../shared/messaging';
 import { generateId, normalizeText } from '../shared/utils';
+import { isResumeUploadQuestion, requiresApplicantConfirmation, selectResumeProfile } from '../job-applications/resume-selector';
 
 /** Answer-key storage prefix owned by the background layer. */
 const ANSWER_KEY_PREFIX = 'answerKeys/';
+const RESUME_PROFILE_PREFIX = 'resumeProfiles/';
+const JOB_APPLICATION_GUARDRAILS = 'You are filling a real job application. Treat the selected resume and user-provided memory as the only sources of truth for personal history. Never invent employers, dates, degrees, certifications, skills, projects, metrics, work authorization, compensation, demographics or legal declarations. For unknown facts return null and explain that the applicant must answer. Tailor wording to the role without claiming experience the resume does not support.';
 
 /** Dependencies injected into a SessionManager (all chrome-free). */
 export interface SessionManagerDeps {
@@ -132,6 +137,8 @@ export class SessionManager {
   private config: SessionConfig | undefined;
   private form: NormalizedForm | undefined;
   private orchestrator: AnswerOrchestrator | undefined;
+  private provider: LLMProvider | undefined;
+  private selectedResumeProfile: ResumeProfile | undefined;
   private progress: SessionProgress;
   private failedIds = new Set<string>();
   private seenIds = new Set<string>();
@@ -173,7 +180,16 @@ export class SessionManager {
    * SESSION_ENDED broadcast; start() itself never rejects.
    */
   async start(config: SessionConfig): Promise<void> {
+    if (config.jobApplication?.enabled) {
+      config = {
+        ...config,
+        submission: { ...config.submission, mode: 'manual', reviewBeforeSubmit: true },
+        prompt: { ...config.prompt, global: [config.prompt.global, JOB_APPLICATION_GUARDRAILS].filter(Boolean).join('\n\n') },
+      };
+    }
     this.config = config;
+    this.provider = undefined;
+    this.selectedResumeProfile = undefined;
     this.stopRequested = false;
     this.releaseGate();
     this.answers = {};
