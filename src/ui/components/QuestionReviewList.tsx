@@ -27,7 +27,7 @@ export function QuestionReviewList() {
             <QuestionReviewCard
               key={entry.question.id}
               entry={entry}
-              onReanswer={(questionId, manualValue) => void reanswer(questionId, manualValue)}
+              onReanswer={reanswer}
             />
           ))}
         </div>
