@@ -4,7 +4,7 @@
  * QUESTION_UPDATE broadcasts, dispatching them into the panel state.
  */
 import { useCallback, useEffect } from 'react';
-import { sendMessage, subscribe, type SessionProgressReply } from '../lib/bridge';
+import { sendMessage, subscribe, type SessionProgressReply, type SimpleReply } from '../lib/bridge';
 import { usePanel } from '../state/SessionContext';
 import type { SessionConfig } from '../../shared/messaging';
 
@@ -14,7 +14,7 @@ export function useSession(): {
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   stop: () => Promise<void>;
-  reanswer: (questionId: string, manualValue?: string) => Promise<void>;
+  reanswer: (questionId: string, manualValue?: string) => Promise<boolean>;
 } {
   const { dispatch } = usePanel();
 
@@ -62,11 +62,12 @@ export function useSession(): {
   }, []);
 
   const reanswer = useCallback(async (questionId: string, manualValue?: string) => {
-    await sendMessage({
+    const reply = await sendMessage<SimpleReply>({
       type: 'REANSWER_QUESTION',
       payload:
         manualValue !== undefined ? { questionId, manualValue } : { questionId },
     });
+    return reply.ok;
   }, []);
 
   return { start, pause, resume, stop, reanswer };
