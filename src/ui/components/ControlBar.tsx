@@ -3,8 +3,10 @@
  * Start / Pause / Resume / Stop buttons with enabled states derived from the
  * current session state.
  */
+import { useState } from 'react';
 import { usePanel } from '../state/SessionContext';
 import { useSession } from '../hooks/useSession';
+import { canStopSession } from '../lib/dirty-state';
 
 const MIN_THRESHOLD = 0.5;
 const MAX_THRESHOLD = 1;
@@ -15,15 +17,22 @@ export function ControlBar() {
   const { start, pause, resume, stop } = useSession();
   const settings = state.settings;
   const sessionState = state.progress?.state ?? 'idle';
+  const [stopping, setStopping] = useState(false);
 
   const canStart = !state.progress || sessionState === 'idle' || sessionState === 'done' || sessionState === 'error';
   const canPause = sessionState === 'running';
   const canResume = sessionState === 'paused';
-  const canStop =
-    sessionState === 'running' ||
-    sessionState === 'paused' ||
-    sessionState === 'awaiting_review' ||
-    sessionState === 'submitting';
+  const canStop = canStopSession(state.progress?.state);
+
+  const handleStop = async () => {
+    if (!canStop || stopping) return;
+    setStopping(true);
+    try {
+      await stop();
+    } finally {
+      setStopping(false);
+    }
+  };
 
   return (
     <section className="card">
@@ -58,8 +67,13 @@ export function ControlBar() {
         <button type="button" className="btn" disabled={!canResume} onClick={() => void resume()}>
           Resume
         </button>
-        <button type="button" className="btn btn-danger" disabled={!canStop} onClick={() => void stop()}>
-          Stop
+        <button
+          type="button"
+          className="btn btn-danger"
+          disabled={!canStop || stopping}
+          onClick={() => void handleStop()}
+        >
+          {stopping ? 'Stopping...' : 'Stop'}
         </button>
       </div>
     </section>

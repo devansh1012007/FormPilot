@@ -330,6 +330,51 @@ describe('SessionManager submission modes', () => {
   });
 });
 
+describe('SessionManager stop during startup', () => {
+  it('does not continue into form extraction when stopped during detection', async () => {
+    const store = new FakeKeyValueStore();
+    const content = new FakeContentScript({
+      form: makeForm([[colorQuestion, nameQuestion]]),
+      formState: singleSectionState(),
+    });
+    const collector = new BroadcastCollector();
+    let releaseDetection: (() => void) | undefined;
+
+    const deps: SessionManagerDeps = {
+      tabId: 1,
+      sendTab: <T>(message: unknown): Promise<T> => {
+        if ((message as ExtensionMessage).type === 'DETECT_FORM') {
+          return new Promise<T>((resolve) => {
+            releaseDetection = () => resolve({
+              ok: true,
+              detection: { detected: true, confidence: 0.95, platform: 'test' },
+            } as T);
+          });
+        }
+        return content.sendTab<T>(message);
+      },
+      broadcast: collector.broadcast,
+      store,
+      providerRegistry: fakeProviderRegistry,
+    };
+    const manager = new SessionManager(deps);
+
+    const started = manager.start(makeConfig());
+    await waitFor(() => releaseDetection !== undefined);
+
+    expect(manager.getProgress().state).toBe('detecting');
+    manager.stop();
+    releaseDetection?.();
+    await started;
+
+    expect(manager.getProgress().state).toBe('done');
+    expect(manager.getProgress().message).toMatch(/stopped/i);
+    expect(content.extractCount).toBe(0);
+    expect(content.sentOf('FILL_FIELD')).toHaveLength(0);
+    expect(collector.of('SESSION_ENDED')).toHaveLength(1);
+  });
+});
+
 describe('SessionManager section navigation', () => {
   it('navigates to the next section when autoNext is enabled', async () => {
     const { store, content, collector, manager } = createHarness({

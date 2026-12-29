@@ -212,8 +212,11 @@ export class SessionManager {
     // One orchestrator per session (built before any question is answered).
     try {
       this.orchestrator = await this.buildOrchestrator(config);
+      if (this.stopRequested) return;
     } catch (error) {
-      this.failSession(`Failed to initialize the answering engine: ${errorMessage(error)}`);
+      if (!this.stopRequested) {
+        this.failSession(`Failed to initialize the answering engine: ${errorMessage(error)}`);
+      }
       return;
     }
 
@@ -223,14 +226,16 @@ export class SessionManager {
       const reply = await this.deps.sendTab<{ ok: boolean; detection?: DetectionResult; error?: string }>(
         { type: 'DETECT_FORM' },
       );
+      if (this.stopRequested) return;
       if (!reply || reply.ok === false) {
         throw new Error(reply?.error ?? 'DETECT_FORM failed');
       }
       detection = reply.detection;
     } catch (error) {
-      this.failSession(`Form detection failed: ${errorMessage(error)}`);
+      if (!this.stopRequested) this.failSession(`Form detection failed: ${errorMessage(error)}`);
       return;
     }
+    if (this.stopRequested) return;
     if (!detection || !detection.detected) {
       this.failSession(detection?.details ?? 'No supported form detected on this page');
       return;
@@ -242,6 +247,7 @@ export class SessionManager {
         const pageReply = await this.deps.sendTab<{ ok: boolean; pageContext?: PageContext }>({
           type: 'GET_PAGE_CONTEXT',
         });
+        if (this.stopRequested) return;
         const pageContext = pageReply?.pageContext;
         if (pageReply?.ok && pageContext?.isJobApplication) {
           const profiles = await this.loadResumeProfiles();
@@ -250,6 +256,7 @@ export class SessionManager {
             profiles,
             config.jobApplication.autoSelectResume === false ? undefined : this.provider,
           );
+          if (this.stopRequested) return;
           if (selection) {
             this.selectedResumeProfile = selection.profile;
             this.progress.selectedResumeProfile = {
@@ -271,6 +278,7 @@ export class SessionManager {
         // Job-page classification is best-effort; generic form filling remains available.
       }
     }
+    if (this.stopRequested) return;
 
     // 2. Extraction of the current section.
     let form: NormalizedForm;
@@ -278,17 +286,20 @@ export class SessionManager {
       const reply = await this.deps.sendTab<{ ok: boolean; form?: NormalizedForm; error?: string }>({
         type: 'EXTRACT_FORM',
       });
+      if (this.stopRequested) return;
       if (!reply || reply.ok === false || !reply.form) {
         throw new Error(reply?.error ?? 'EXTRACT_FORM failed');
       }
       form = reply.form;
     } catch (error) {
-      this.failSession(`Form extraction failed: ${errorMessage(error)}`);
+      if (!this.stopRequested) this.failSession(`Form extraction failed: ${errorMessage(error)}`);
       return;
     }
+    if (this.stopRequested) return;
     this.form = form;
 
     const state = await this.fetchFormState();
+    if (this.stopRequested) return;
     this.progress.sectionIndex = state?.sectionIndex ?? 0;
     const questions = this.currentQuestions(form, state);
     this.registerQuestions(questions);
@@ -365,7 +376,9 @@ export class SessionManager {
       }
     }
 
+    if (this.stopRequested) return;
     const outcome = await this.applyAnswer(question, answer, manual);
+    if (this.stopRequested) return;
     if (outcome === 'failed' && question.required && config.navigation.stopOnUnresolved) {
       this.setState('awaiting_review', `Unresolved required question: ${question.title}`);
       return;
@@ -417,8 +430,10 @@ export class SessionManager {
       } catch {
         answer = undefined;
       }
+      if (this.stopRequested) return false;
 
       const outcome = await this.applyAnswer(question, answer, false);
+      if (this.stopRequested) return false;
       this.deps.broadcast({ type: 'SESSION_UPDATE', payload: { ...this.progress } });
       void this.persist().catch(() => undefined);
 
@@ -556,7 +571,7 @@ export class SessionManager {
     }
     const fill = await this.fillWithRetry(question, answer);
     if (!fill) {
-      this.recordFailure(question, answer);
+      if (!this.stopRequested) this.recordFailure(question, answer);
       return 'failed';
     }
 
@@ -584,10 +599,11 @@ export class SessionManager {
         })
         .catch(() => undefined);
 
+    if (this.stopRequested) return null;
     const first = await send();
     if (!first || first.ok === false || !first.result) return null;
     if (first.result.success && first.result.verified !== false) return first.result;
-    if (!first.result.success) return null; // outright failure: no retry
+    if (!first.result.success || this.stopRequested) return null; // never start a retry after Stop
     // Success but not verified: one retry so the value can stick.
     const second = await send();
     if (second && second.ok !== false && second.result && second.result.success) {
@@ -792,6 +808,7 @@ export class SessionManager {
 
   /** Transition to a new state, broadcast SESSION_UPDATE and persist. */
   private setState(state: SessionState, message?: string): void {
+    if (this.stopRequested) return;
     this.progress.state = state;
     if (message !== undefined) {
       this.progress.message = message;
@@ -802,6 +819,7 @@ export class SessionManager {
 
   /** Terminal success: state 'done' + SESSION_ENDED broadcast. */
   private finishSession(message: string): void {
+    if (this.stopRequested) return;
     this.progress.state = 'done';
     this.progress.message = message;
     this.progress.currentQuestionId = undefined;
@@ -811,6 +829,7 @@ export class SessionManager {
 
   /** Terminal failure: state 'error' + SESSION_ENDED broadcast. */
   private failSession(message: string): void {
+    if (this.stopRequested) return;
     this.progress.state = 'error';
     this.progress.message = message;
     this.progress.currentQuestionId = undefined;
