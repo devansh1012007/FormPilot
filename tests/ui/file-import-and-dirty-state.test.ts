@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasPendingManualValue, providerConfigHasChanges } from '../../src/ui/lib/dirty-state';
+import { canStopSession, hasPendingManualValue, providerConfigHasChanges } from '../../src/ui/lib/dirty-state';
 import { isLikelyMemoryProfileFile, normalizeMemoryFileName } from '../../src/ui/lib/import-guards';
 import type { ProviderConfig } from '../../src/shared/types';
 
@@ -69,5 +69,22 @@ describe('memory Markdown import guards', () => {
     expect(normalizeMemoryFileName('candidate.markdown')).toBe('candidate.markdown');
     expect(normalizeMemoryFileName('../profile.txt')).toBeNull();
     expect(normalizeMemoryFileName('')).toBeNull();
+  });
+});
+
+
+describe('session Stop availability', () => {
+  it('allows stopping during detection, filling, pause and review', () => {
+    expect(canStopSession('detecting')).toBe(true);
+    expect(canStopSession('running')).toBe(true);
+    expect(canStopSession('paused')).toBe(true);
+    expect(canStopSession('awaiting_review')).toBe(true);
+  });
+
+  it('does not offer Stop after termination or once submission is in flight', () => {
+    expect(canStopSession('idle')).toBe(false);
+    expect(canStopSession('submitting')).toBe(false);
+    expect(canStopSession('done')).toBe(false);
+    expect(canStopSession('error')).toBe(false);
   });
 });
