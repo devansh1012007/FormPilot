@@ -120,6 +120,9 @@ export const SETTINGS_STORAGE_KEY = 'settings/session';
 /** Prefix for user memory files managed by the memory editor. */
 export const MEMORY_KEY_PREFIX = 'memory/';
 
+/** Event dispatched after memory files are created, imported, edited or deleted. */
+export const MEMORY_FILES_CHANGED_EVENT = 'formpilot:memory-files-changed';
+
 let storeInstance: KeyValueStore | null | undefined;
 
 /**

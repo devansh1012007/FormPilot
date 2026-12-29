@@ -1,13 +1,13 @@
 /**
  * Section D - AI provider: provider type select, model, API key, base URL
- * (for compatible/local types), Test connection with a capability result
- * banner, and saving / selecting persisted provider configs.
+ * (for compatible/local types), connection testing and saved configurations.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { sendMessage, type ProviderConfigsReply, type ProviderTestReply, type SimpleReply } from '../lib/bridge';
 import { usePanel } from '../state/SessionContext';
 import type { ProviderCapabilities, ProviderConfig, ProviderType } from '../../shared/types';
 import { generateId } from '../../shared/utils';
+import { providerConfigHasChanges } from '../lib/dirty-state';
 
 const PROVIDER_TYPES: ReadonlyArray<{ value: ProviderType; label: string }> = [
   { value: 'openai', label: 'OpenAI' },
@@ -21,7 +21,6 @@ const PROVIDER_TYPES: ReadonlyArray<{ value: ProviderType; label: string }> = [
   { value: 'vllm', label: 'vLLM (local)' },
 ];
 
-/** Provider types where a custom base URL is meaningful. */
 const BASE_URL_TYPES: ReadonlySet<ProviderType> = new Set<ProviderType>([
   'openai-compatible',
   'ollama',
@@ -36,7 +35,6 @@ const PROVIDER_CAPABILITY_LABELS: ReadonlyArray<{ key: keyof ProviderCapabilitie
   { key: 'embeddings', label: 'Embeddings' },
 ];
 
-/** Local editor draft for a provider config. */
 interface ProviderDraft {
   id: string;
   type: ProviderType;
@@ -75,7 +73,7 @@ function draftToConfig(draft: ProviderDraft): ProviderConfig {
   const config: ProviderConfig = {
     id: draft.id,
     type: draft.type,
-    model: draft.model,
+    model: draft.model.trim(),
   };
   if (draft.label.trim()) config.label = draft.label.trim();
   if (draft.apiKey.trim()) config.apiKey = draft.apiKey.trim();
@@ -84,14 +82,16 @@ function draftToConfig(draft: ProviderDraft): ProviderConfig {
   return config;
 }
 
-/** AI provider configuration card. */
 export function ProviderPanel() {
   const { state, dispatch, patchSettings } = usePanel();
   const [draft, setDraft] = useState<ProviderDraft>(emptyDraft);
+  const [savedSnapshot, setSavedSnapshot] = useState<ProviderConfig | null>(null);
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testResult, setTestResult] = useState<ProviderTestReply | null>(null);
   const [saveNotice, setSaveNotice] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const isDirty = providerConfigHasChanges(draftToConfig(draft), savedSnapshot);
 
   const refreshProviders = useCallback(async () => {
     const reply = await sendMessage<ProviderConfigsReply>({ type: 'GET_PROVIDER_CONFIGS' });
@@ -112,6 +112,7 @@ export function ProviderPanel() {
 
   const handleTest = useCallback(async () => {
     setTesting(true);
+    setTestResult(null);
     try {
       const reply = await sendMessage<ProviderTestReply>({
         type: 'TEST_PROVIDER',
@@ -124,34 +125,45 @@ export function ProviderPanel() {
   }, [draft]);
 
   const handleSave = useCallback(async () => {
-    if (!draft.model.trim()) {
+    const config = draftToConfig(draft);
+    if (!config.model.trim()) {
       setSaveNotice({ ok: false, text: 'A model name is required before saving.' });
       return;
     }
+    if (!isDirty) return;
+
     setSaving(true);
     try {
       const reply = await sendMessage<SimpleReply>({
         type: 'SAVE_PROVIDER_CONFIG',
-        payload: draftToConfig(draft),
+        payload: config,
       });
       if (reply.ok) {
         await refreshProviders();
-        patchSettings({ providerId: draft.id, model: draft.model });
-        setSaveNotice({ ok: true, text: 'Provider configuration saved.' });
+        setSavedSnapshot(config);
+        patchSettings({ providerId: config.id, model: config.model });
+        setSaveNotice({ ok: true, text: 'Provider configuration saved and activated.' });
       } else {
         setSaveNotice({ ok: false, text: reply.error ?? 'Failed to save provider configuration.' });
       }
+    } catch (error) {
+      setSaveNotice({ ok: false, text: error instanceof Error ? error.message : String(error) });
     } finally {
       setSaving(false);
     }
-  }, [draft, patchSettings, refreshProviders]);
+  }, [draft, isDirty, patchSettings, refreshProviders]);
 
-  const useProvider = useCallback(
-    (config: ProviderConfig) => {
-      patchSettings({ providerId: config.id, model: config.model });
-    },
-    [patchSettings],
-  );
+  const useProvider = useCallback((config: ProviderConfig) => {
+    patchSettings({ providerId: config.id, model: config.model });
+    setSaveNotice({ ok: true, text: config.label || config.model + ' is now active.' });
+  }, [patchSettings]);
+
+  const editProvider = useCallback((config: ProviderConfig) => {
+    setDraft(draftFromConfig(config));
+    setSavedSnapshot(config);
+    setTestResult(null);
+    setSaveNotice(null);
+  }, []);
 
   return (
     <section className="card">
@@ -161,9 +173,7 @@ export function ProviderPanel() {
           <span className="q-label">Type</span>
           <select value={draft.type} onChange={(event) => update('type', event.target.value as ProviderType)}>
             {PROVIDER_TYPES.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+              <option key={option.value} value={option.value}>{option.label}</option>
             ))}
           </select>
         </label>
@@ -187,7 +197,7 @@ export function ProviderPanel() {
           />
         </label>
         {draft.type === 'openrouter' && (
-          <p className="empty-note">Endpoint: https://openrouter.ai/api/v1. Enter a model ID such as openai/gpt-4o-mini.</p>
+          <p className="empty-note">Endpoint: https://openrouter.ai/api/v1. Enter an OpenRouter model ID such as openai/gpt-4o-mini.</p>
         )}
         {BASE_URL_TYPES.has(draft.type) && (
           <label className="field-row grow">
@@ -206,57 +216,59 @@ export function ProviderPanel() {
         <button type="button" className="btn" onClick={() => void handleTest()} disabled={testing}>
           {testing ? 'Testing...' : 'Test connection'}
         </button>
-        <button type="button" className="btn btn-primary" onClick={() => void handleSave()} disabled={saving}>
-          {saving ? 'Saving...' : 'Save config'}
+        <button
+          type="button"
+          className={'btn' + (isDirty ? ' btn-primary' : '')}
+          onClick={() => void handleSave()}
+          disabled={saving || !isDirty}
+        >
+          {saving ? 'Saving...' : savedSnapshot && !isDirty ? 'Saved' : 'Save config'}
         </button>
       </div>
 
       {testResult && (
-        <div className={`banner ${testResult.ok ? 'banner-success' : 'banner-error'}`}>
+        <div className={'banner ' + (testResult.ok ? 'banner-success' : 'banner-error')}>
           <div>{testResult.message || (testResult.ok ? 'Connection successful.' : 'Connection failed.')}</div>
           {testResult.capabilities && (
             <div className="badge-list">
               {PROVIDER_CAPABILITY_LABELS.map(({ key, label }) => {
                 const on = testResult.capabilities?.[key] === true;
-                return (
-                  <span key={key} className={`badge ${on ? 'badge-on' : 'badge-off'}`}>
-                    {label}
-                  </span>
-                );
+                return <span key={key} className={'badge ' + (on ? 'badge-on' : 'badge-off')}>{label}</span>;
               })}
             </div>
           )}
         </div>
       )}
-      {saveNotice && (
-        <p className={`banner ${saveNotice.ok ? 'banner-success' : 'banner-error'}`}>{saveNotice.text}</p>
-      )}
+      {saveNotice && <p className={'banner ' + (saveNotice.ok ? 'banner-success' : 'banner-error')}>{saveNotice.text}</p>}
 
       {state.providers.length > 0 && (
         <div className="card-section">
           <strong>Saved providers</strong>
           <ul className="item-list">
-            {state.providers.map((config) => (
-              <li key={config.id}>
-                <span className="item-main">
-                  {config.label || config.model}
-                  <span className="item-sub">
-                    {config.type} / {config.model}
-                    {state.settings.providerId === config.id ? ' / active' : ''}
+            {state.providers.map((config) => {
+              const active = state.settings.providerId === config.id;
+              return (
+                <li key={config.id}>
+                  <span className="item-main">
+                    {config.label || config.model}
+                    <span className="item-sub">
+                      {config.type} / {config.model}{active ? ' / active' : ''}
+                    </span>
                   </span>
-                </span>
-                <button type="button" className="btn btn-small" onClick={() => useProvider(config)}>
-                  Use
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-small"
-                  onClick={() => setDraft(draftFromConfig(config))}
-                >
-                  Edit
-                </button>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    className={'btn btn-small' + (active ? '' : ' btn-primary')}
+                    disabled={active}
+                    onClick={() => useProvider(config)}
+                  >
+                    {active ? 'Active' : 'Use'}
+                  </button>
+                  <button type="button" className="btn btn-small" onClick={() => editProvider(config)}>
+                    Edit
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
