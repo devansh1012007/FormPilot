@@ -217,7 +217,11 @@ if (typeof chrome !== 'undefined') {
       }
 
       case 'STOP_SESSION': {
-        (await activeManager())?.stop();
+        // Prefer the tab associated with the side-panel message. This keeps
+        // Stop attached to the session that opened the panel even if the
+        // browser's active-tab query changes during a long-running session.
+        const senderManager = senderTabId !== undefined ? sessions.get(senderTabId) : undefined;
+        (senderManager ?? (await activeManager()))?.stop();
         return { ok: true };
       }
 
