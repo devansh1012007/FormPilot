@@ -570,9 +570,8 @@ export class SessionManager {
       return 'failed';
     }
     const fill = await this.fillWithRetry(question, answer);
-    if (this.stopRequested) return 'failed';
     if (!fill) {
-      this.recordFailure(question, answer);
+      if (!this.stopRequested) this.recordFailure(question, answer);
       return 'failed';
     }
 
@@ -602,13 +601,11 @@ export class SessionManager {
 
     if (this.stopRequested) return null;
     const first = await send();
-    if (this.stopRequested || !first || first.ok === false || !first.result) return null;
+    if (!first || first.ok === false || !first.result) return null;
     if (first.result.success && first.result.verified !== false) return first.result;
-    if (!first.result.success) return null; // outright failure: no retry
+    if (!first.result.success || this.stopRequested) return null; // never start a retry after Stop
     // Success but not verified: one retry so the value can stick.
-    if (this.stopRequested) return null;
     const second = await send();
-    if (this.stopRequested) return null;
     if (second && second.ok !== false && second.result && second.result.success) {
       return second.result;
     }
