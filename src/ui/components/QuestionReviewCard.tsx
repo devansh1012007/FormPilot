@@ -17,7 +17,7 @@ const MAX_VISIBLE_OPTIONS = 6;
 
 interface QuestionReviewCardProps {
   entry: QuestionUpdateEntry;
-  onReanswer: (questionId: string, manualValue?: string) => void;
+  onReanswer: (questionId: string, manualValue?: string) => Promise<boolean>;
 }
 
 /** Single question card of the review list. */
@@ -25,6 +25,8 @@ export function QuestionReviewCard({ entry, onReanswer }: QuestionReviewCardProp
   const { question, answer, status } = entry;
   const [manualValue, setManualValue] = useState('');
   const [lastAppliedValue, setLastAppliedValue] = useState<string | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
 
   const options = question.options ?? [];
   const visibleOptions = options.slice(0, MAX_VISIBLE_OPTIONS);
@@ -38,11 +40,24 @@ export function QuestionReviewCard({ entry, onReanswer }: QuestionReviewCardProp
   const confidence = answer ? confidencePercent(answer.confidence) : 0;
   const canApply = hasPendingManualValue(manualValue, lastAppliedValue);
 
-  const applyManual = () => {
+  const applyManual = async () => {
     const value = manualValue.trim();
-    if (!hasPendingManualValue(value, lastAppliedValue)) return;
-    onReanswer(question.id, value);
-    setLastAppliedValue(value);
+    if (!hasPendingManualValue(value, lastAppliedValue) || applying) return;
+
+    setApplying(true);
+    setApplyError(null);
+    try {
+      const applied = await onReanswer(question.id, value);
+      if (applied) {
+        setLastAppliedValue(value);
+      } else {
+        setApplyError('Could not apply this answer. Check the session state and try again.');
+      }
+    } catch (error) {
+      setApplyError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setApplying(false);
+    }
   };
 
   return (
@@ -96,22 +111,23 @@ export function QuestionReviewCard({ entry, onReanswer }: QuestionReviewCardProp
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
-              applyManual();
+              void applyManual();
             }
           }}
         />
         <button
           type="button"
           className={'btn btn-small' + (canApply ? ' btn-primary' : '')}
-          disabled={!canApply}
-          onClick={applyManual}
+          disabled={!canApply || applying}
+          onClick={() => void applyManual()}
         >
-          {lastAppliedValue !== null && !canApply ? 'Applied' : 'Apply'}
+          {applying ? 'Applying...' : lastAppliedValue !== null && !canApply ? 'Applied' : 'Apply'}
         </button>
-        <button type="button" className="btn btn-small" onClick={() => onReanswer(question.id)}>
+        <button type="button" className="btn btn-small" onClick={() => void onReanswer(question.id)}>
           Re-answer
         </button>
       </div>
+      {applyError && <p className="banner banner-error">{applyError}</p>}
     </article>
   );
 }
