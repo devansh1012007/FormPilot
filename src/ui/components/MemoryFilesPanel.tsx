@@ -86,12 +86,12 @@ export function MemoryFilesPanel() {
 
     setImporting(true);
     setStatus(null);
-    const existing = new Set(await refreshFiles());
     const imported: string[] = [];
     const skipped: string[] = [];
     const errors: string[] = [];
 
     try {
+      const existing = new Set(await refreshFiles());
       for (const file of chosenFiles) {
         const name = normalizeMemoryFileName(file.name);
         if (!name) {
