@@ -1,4 +1,5 @@
 import type { ProviderConfig } from '../../shared/types';
+import type { SessionState } from '../../shared/messaging';
 
 /** Fields editable in the provider configuration panel. */
 const PROVIDER_CONFIG_FIELDS: ReadonlyArray<keyof ProviderConfig> = [
@@ -44,4 +45,17 @@ export function providerConfigHasChanges(
 export function hasPendingManualValue(value: string, lastAppliedValue: string | null): boolean {
   const normalized = value.trim();
   return normalized.length > 0 && normalized !== lastAppliedValue;
+}
+
+
+/**
+ * Stop is available while a session is detecting, answering, paused or
+ * waiting for applicant review. Once final submission begins, the page may
+ * already have accepted the submit action and it cannot be reliably undone.
+ */
+export function canStopSession(state: SessionState | null | undefined): boolean {
+  return state === 'detecting' ||
+    state === 'running' ||
+    state === 'paused' ||
+    state === 'awaiting_review';
 }
