@@ -155,7 +155,7 @@ export function ProviderPanel() {
 
   const useProvider = useCallback((config: ProviderConfig) => {
     patchSettings({ providerId: config.id, model: config.model });
-    setSaveNotice({ ok: true, text: config.label || config.model + ' is now active.' });
+    setSaveNotice({ ok: true, text: (config.label || config.model) + ' is now active.' });
   }, [patchSettings]);
 
   const editProvider = useCallback((config: ProviderConfig) => {
